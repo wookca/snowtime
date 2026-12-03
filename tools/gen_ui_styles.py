@@ -155,6 +155,44 @@ HUD_IMG_ON = ref_button(REF_ON)
 CHAT_IN = ref_outline('#ffffff')
 CHAT_IN_ON = ref_outline('#fffaf4')
 
+
+# ── 둥근 모서리 (도트 원): 반지름 R칸. R=6 → 각 줄 들여쓰기 4,2,1,1,0,0 (상단 버튼과 같은 곡선) ──
+import math
+def corner_insets(R):
+    return [max(0, round(R - math.sqrt(R * R - (R - y - 0.5) ** 2))) for y in range(R)]
+def round_rows(R, fill='F', shade=None, open_top=False, open_bottom=False, hi=None):
+    """(2R+1)칸 정사각 9-slice 그림. 테두리 K, 안 fill, 아래 안쪽 두 줄 shade(있으면)"""
+    ins = corner_insets(R); N = 2 * R + 1
+    def row_inset(y):
+        if y < R and not open_top: return ins[y]
+        if y > R and not open_bottom: return ins[N - 1 - y]
+        return 0
+    inside = lambda x, y: 0 <= y < N and row_inset(y) <= x < N - row_inset(y)
+    rows = []
+    for y in range(N):
+        r = ''
+        for x in range(N):
+            if not inside(x, y): r += '.'; continue
+            nb = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+            edge = any(not inside(a, b_) and not (open_top and b_ < 0) and not (open_bottom and b_ >= N) for a, b_ in nb)
+            if edge: r += 'K'
+            elif shade and not open_bottom and y >= N - 3: r += shade
+            elif hi and not open_top and y <= 2 and y == min(yy for yy in range(N) if inside(x, yy)) + 1: r += hi   # 위 안쪽 밝은 줄
+            else: r += fill
+        rows.append(r)
+    return rows
+def notch_polygon(R, unit='--fu'):
+    """위쪽 두 모서리를 도트 원으로 깎는 clip-path (아래쪽은 그대로)"""
+    ins = corner_insets(R); u = lambda n: f'calc(var({unit}) * {n})'
+    pts = ['0 100%']
+    for y in reversed(range(R)):
+        pts += [f'{u(ins[y])} {u(y + 1)}', f'{u(ins[y])} {u(y)}']
+    for y in range(R):
+        pts += [f'calc(100% - {u(ins[y])}) {u(y)}', f'calc(100% - {u(ins[y])}) {u(y + 1)}']
+    pts.append('100% 100%')
+    return 'polygon(' + ', '.join(pts) + ')'
+RR = 6   # 꾸미기 창·아이템 칸·탭 줄 모서리 반지름 (도트 칸)
+
 # ── 색 ──
 K = '#2a2640'      # 선 (한 가지 색만)
 W = '#f7f9fc'      # 창 바탕 (쿨화이트)
@@ -179,19 +217,19 @@ R7_DN = lambda c, h, s: ['..KKK..', f'.K{s*3}K.', f'K{c*5}K', f'K{c*5}K', f'K{c*
 P = dict(K=K, W=W, F=F, H=WH, S=S, w=WH, O=ORG, o=ORG_HI, l=ORG_LO, p='#ffe9d4', q='#ffd6b0', L='#c6d1dc', g='#e3e9ef', d=K)
 ITEM_LINE = dict(P, K='#c6d1dc')     # 아이템 칸은 연한 선 (고른 것만 진한 선)
 FR = {
-    'panel': frame(ROUND7('W'), P, (3, 3, 3, 3)),
+    'panel': frame(round_rows(RR, 'W'), P, (RR, RR, RR, RR)),
     'box': frame(ROUND7('F'), P, (3, 3, 3, 3)),
     'tab': frame(TAB, P, (3, 3, 1, 3)),
     'item': frame(SMALL_SH('w', 'g'), ITEM_LINE, (2, 2, 2, 2)),
     'sel': frame(SMALL_SH('p', 'q'), P, (2, 2, 2, 2)),
     'lock': frame(SMALL('g'), ITEM_LINE, (2, 2, 2, 2)),
-    'input': frame(R7('w'), P, (3, 3, 3, 3)),
-    'inputOn': frame(R7('w'), dict(P, K=ORG), (3, 3, 3, 3)),
-    'btn': frame(R7_BTN('W', 'w', 'S'), P, (3, 3, 3, 3)),
-    'btnDn': frame(R7_DN('W', 'w', 'S'), P, (3, 3, 3, 3)),
-    'start': frame(R7_BTN('O', 'o', 'l'), P, (3, 3, 3, 3)),
-    'startDn': frame(R7_DN('O', 'o', 'l'), P, (3, 3, 3, 3)),
-    'startOff': frame(R7_BTN('L', 'g', 'L'), dict(P, L='#b9c4cf', g='#c9d2db'), (3, 3, 3, 3)),
+    'input': frame(round_rows(5, 'w'), P, (5, 5, 5, 5)),
+    'inputOn': frame(round_rows(5, 'w'), dict(P, K=ORG), (5, 5, 5, 5)),
+    'btn': frame(round_rows(5, 'W', shade='S', hi='w'), P, (5, 5, 5, 5)),
+    'btnDn': frame(round_rows(5, 'W', hi='S'), P, (5, 5, 5, 5)),
+    'start': frame(round_rows(5, 'O', shade='l', hi='o'), P, (5, 5, 5, 5)),
+    'startDn': frame(round_rows(5, 'O', hi='l'), P, (5, 5, 5, 5)),
+    'startOff': frame(round_rows(5, 'L', shade='g', hi='g'), dict(P, L='#b9c4cf', g='#c9d2db'), (5, 5, 5, 5)),
     'hud': frame(SNOW_BTN, SNOW, (4, 4, 8, 4), '--u'),
     'hudDn': frame(SNOW_BTN_DN, SNOW, (4, 4, 8, 4), '--u'),
     'hudOn': frame(SNOW_BTN_DN, SNOW_ON, (4, 4, 8, 4), '--u'),
@@ -210,15 +248,13 @@ NOTCH = ('polygon(var(--fu) 0, calc(100% - var(--fu)) 0, calc(100% - var(--fu)) 
 PILL_TAG = pill_bg(P, 'W')   # 캐릭터 위 이름표: 양옆 반원
 PILL_ME = pill_bg(P, 'O')
 TAB_OFF = '#cfdae6'   # 고르지 않은 탭: 칸 색(F)보다 한 톤 어둡게
-TOP_LINE = png(['..KKK..', '.K...K.', 'K.....K', 'K.....K'], dict(K=K))            # 탭 줄 위쪽 테두리 (안은 비움)
-BOTTOM_BOX = png(['KFFFFFK', 'KFFFFFK', 'KFFFFFK', '.KFFFK.', '..KKK..'], dict(K=K, F=F))  # 칸 아래쪽 (위는 열림)
-TOP_NOTCH = ('polygon(calc(var(--fu) * 2) 0, calc(100% - var(--fu) * 2) 0, calc(100% - var(--fu) * 2) var(--fu), calc(100% - var(--fu)) var(--fu), '
-             'calc(100% - var(--fu)) calc(var(--fu) * 2), 100% calc(var(--fu) * 2), 100% 100%, 0 100%, 0 calc(var(--fu) * 2), var(--fu) calc(var(--fu) * 2), '
-             'var(--fu) var(--fu), calc(var(--fu) * 2) var(--fu))')
+TOP_LINE = png(round_rows(RR, '.', open_bottom=True)[:RR + 1], dict(K=K))   # 탭 줄 위쪽 테두리 (안은 비움)
+BOTTOM_BOX = png(round_rows(RR, 'F', shade='S', open_top=True)[RR:], dict(K=K, F=F, S='#dde6f0'))  # 칸 아래쪽 (위는 열림, 아래 안쪽 그늘 두 줄)
+TOP_NOTCH = notch_polygon(RR)
 b = 'body.uix'
 css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (직접 고치지 말고 생성기를 고칠 것) */
 /* 꾸미기 창 */
-{b} .select-panel {{ {FR["panel"]} padding: calc(var(--fu) * 6); color: {K}; }}
+{b} .select-panel {{ {FR["panel"]} padding: calc(var(--fu) * 2); color: {K}; }}
 {b} .select-panel .game-title {{ font-family: "Galmuri11", sans-serif; font-size: 13px; font-weight: 800; color: {ORG}; letter-spacing: 0.5px; margin-bottom: 2px; }}
 {b} .select-panel h1 {{ font-family: "Galmuri11", sans-serif; font-size: 22px; font-weight: 700; line-height: 1.2; margin: 0; color: {K}; }}
 {b} .select-panel .sub {{ font-family: "Galmuri11", sans-serif; font-size: 14px; margin: 4px 0 14px; color: #607080; }}
@@ -228,8 +264,8 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
   background: {TAB_OFF}; box-shadow: inset 0 calc(var(--fu) * -1) 0 0 {K};
   clip-path: {TOP_NOTCH}; }}
 {b} .slot-tabs::after {{ content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) 0 calc(var(--fu) * 3);
-  border-image: {TOP_LINE} 3 3 0 3 / calc(var(--fu) * 3) calc(var(--fu) * 3) 0 calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated; }}
+  border-style: solid; border-color: transparent; border-width: calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) 0 calc(var(--fu) * {RR});
+  border-image: {TOP_LINE} {RR} {RR} 0 {RR} / calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) 0 calc(var(--fu) * {RR}) / 0 stretch; image-rendering: pixelated; }}
 {b} .slot-tab {{ flex: 1 1 0; min-width: 0; margin: 0; border: 0; box-shadow: none; background: {TAB_OFF}; color: #74859a;
   padding: calc(var(--fu) * 2 + 5px) 4px 6px; border-bottom: var(--fu) solid {K}; }}
 {b} .slot-tab + .slot-tab, {b} .slot-tab + .look-dice {{ border-left: var(--fu) solid {K}; }}
@@ -240,9 +276,9 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .look-dice:hover {{ background: #d3deea; }}
 {b} .look-dice.off {{ cursor: default; }} {b} .look-dice.off:hover {{ background: {TAB_OFF}; }}
 {b} .look-dice.off .pxi-svg {{ visibility: hidden; }}
-{b} .cards {{ border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3);
-  border-image: {BOTTOM_BOX} 0 3 3 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated;
-  background: none; box-shadow: none; margin: 0 0 12px; padding: 10px; }}
+{b} .cards {{ border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) calc(var(--fu) * {RR});
+  border-image: {BOTTOM_BOX} 0 {RR} {RR} {RR} fill / 0 calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) / 0 stretch; image-rendering: pixelated;
+  background: none; box-shadow: none; margin: 0 0 12px; padding: 8px 2px 4px; }}
 {b} .card {{ {FR["item"]} width: 52px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; }}
 {b} .card .thumb {{ width: 40px; height: 40px; }}
 {b} .card:active:not(.locked) {{ transform: translateY(var(--fu)); }}
@@ -254,20 +290,20 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chip.selected {{ box-shadow: inset 0 0 0 var(--fu) {K}, inset 0 0 0 calc(var(--fu) * 2) #fff; }}
 {b} .palette {{ gap: 7px; }}
 {b} .name-row {{ gap: 8px; }}
-{b} .name-row input {{ {FR["input"]} margin: 0; padding: 5px 8px; outline: none; }}
+{b} .name-row input {{ {FR["input"]} margin: 0; padding: 2px 6px; outline: none; }}
 {b} .name-row input:focus {{ {FR["inputOn"]} }}
 {b} .dice-btn {{ {FR["btn"]} margin: 0; width: 48px; height: auto; align-self: stretch; padding: 0; }}
 {b} .dice-btn:active {{ {FR["btnDn"]} transform: none; }}
-{b} .start-btn {{ {FR["start"]} margin: 4px 0 0; width: 100%; padding: 8px; color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; transform: none; }}
+{b} .start-btn {{ {FR["start"]} margin: 4px 0 0; width: 100%; padding: 3px; color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; transform: none; }}
 {b} .start-btn:active:not(:disabled) {{ {FR["startDn"]} transform: none; }}
 {b} .start-btn:disabled {{ {FR["startOff"]} text-shadow: none; }}
 @media (max-width: 520px) {{
-  {b} .select-panel {{ padding: calc(var(--fu) * 5) calc(var(--fu) * 4) calc(var(--fu) * 4); }}
+  {b} .select-panel {{ padding: var(--fu) 0 0; }}
   {b} .select-panel h1 {{ font-size: 20px; }}
   {b} .select-panel .sub {{ font-size: 13px; margin-bottom: 12px; }}
   {b} .chip {{ width: 20px; height: 20px; }}
   {b} .palette {{ gap: 4px; }}
-  {b} .cards {{ padding: 8px 6px; }}
+  {b} .cards {{ padding: 6px 0 2px; }}
 }}
 
 /* 게임 중 위쪽 버튼 */
