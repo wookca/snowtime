@@ -1,0 +1,6 @@
+# GitHub에 올리지 않을 것 (원본 모델은 공개 저장소에 올라가면 누구나 받을 수 있어요)
+model/
+*.c4d
+*.fbx
+node_modules/
+.wrangler/
