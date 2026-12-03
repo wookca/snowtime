@@ -251,12 +251,12 @@ TAB_OFF = '#cfdae6'   # 고르지 않은 탭: 칸 색(F)보다 한 톤 어둡게
 TOP_LINE = png(round_rows(RR, '.', open_bottom=True)[:RR + 1], dict(K=K))   # 탭 줄 위쪽 테두리 (안은 비움)
 BOTTOM_BOX = png(round_rows(RR, 'F', shade='S', open_top=True)[RR:], dict(K=K, F=F, S='#dde6f0'))  # 칸 아래쪽 (위는 열림, 아래 안쪽 그늘 두 줄)
 TOP_NOTCH = notch_polygon(RR)
-TOP_NOTCH_DEEP = TOP_NOTCH.replace('0 100%', '0 calc(100% + var(--fu) * 3)').replace('100% 100%', '100% calc(100% + var(--fu) * 3)')  # 아래 칸에 걸친 2줄까지 보이게
+TOP_NOTCH_DEEP = TOP_NOTCH.replace('0 100%', '0 calc(100% + var(--fu) * 12)').replace('100% 100%', '100% calc(100% + var(--fu) * 12)')  # 아래 칸에 걸친 2줄까지 보이게
 # 고르지 않은 탭 칸 (레퍼런스처럼 직각 안쪽 모서리 없이): 왼쪽 3칸 + 가운데 1칸 + 오른쪽 3칸, 가운데 줄 1 + 아래 5줄(2줄은 아래 칸에 걸침)
 TAB_LEFT = {
     'round': ['KDD', 'KDD', 'KKK', '...', '...'],   # 고른 탭과 만나는 쪽: 아래는 직각 그대로 (밝은 면 쪽에서 보면 안쪽으로 꺾이는 모서리)
     'join':  ['KDD', 'KDD', 'KKK', '...', '...'],   # 고르지 않은 칸끼리: 이어짐
-    'edge':  ['KDD', 'KDD', 'KDK', 'KK.', 'K..'],   # 줄 맨 끝: 아랫선이 칸 테두리로 둥글게 이어짐
+    'edge':  ['KDD', 'KDD', 'KKK', '...', '...'],   # 줄 맨 끝 (둥근 이음은 아래 모서리 조각이 그림)
 }
 def tab_cell(lt, rt):
     L = TAB_LEFT[lt]; R = [r[::-1] for r in TAB_LEFT[rt]]
@@ -265,6 +265,24 @@ def tab_cell(lt, rt):
     rows += [L[i] + mid_col[i] + R[i] for i in range(5)]
     return png(rows, dict(K=K, D=TAB_OFF))
 TAB_CELLS = {(l, r): tab_cell(l, r) for l in TAB_LEFT for r in TAB_LEFT}
+
+def light_corner(which):
+    """밝은 면(고른 탭·아래 칸)이 바깥으로 튀어나온 모서리를 다른 곳과 같은 반지름(RR)으로 둥글게 깎는 조각.
+    which = 'tl' | 'tr' (밝은 면의 왼쪽 위 / 오른쪽 위). 곡선 바깥은 어두운 탭 색, 원래 선 자리는 선, 곡선 안쪽은 투명"""
+    full = round_rows(RR, 'F')
+    blk = [r[:RR] for r in full[:RR]]                 # 왼쪽 위 RR×RR
+    out = []
+    for y, r in enumerate(blk):
+        row = ''
+        for x, c in enumerate(r):
+            if c == '.': row += 'K' if (y == 0 or x == 0) else 'D'
+            elif c == 'K': row += 'K'
+            else: row += '.'
+        out.append(row)
+    if which == 'tr': out = [r[::-1] for r in out]
+    return png(out, dict(K=K, D=TAB_OFF))
+CORNER_TL = light_corner('tl')
+CORNER_TR = light_corner('tr')
 b = 'body.uix'
 css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (직접 고치지 말고 생성기를 고칠 것) */
 /* 꾸미기 창 */
@@ -288,10 +306,15 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .look-dice.off {{ cursor: default; }}
 {b} .look-dice.off .pxi-svg {{ visibility: hidden; }}
 {b} .tl-join {{ margin-left: calc(var(--fu) * -1); }}   /* 고르지 않은 칸끼리 사이 선 한 줄로 */
-/* 고른 탭의 위쪽 양 모서리(밝은 면이 바깥으로 튀어나온 모서리)는 한 칸 둥글게: 옆 칸 세로선 바로 바깥 윗줄에 선 한 점 */
-{b} .tl-round::before, {b} .tr-round::after {{ content: ''; position: absolute; top: var(--fu); width: var(--fu); height: var(--fu); background: {K}; z-index: 3; }}
-{b} .tl-round::before {{ left: calc(var(--fu) * -4); }}
-{b} .tr-round::after {{ right: calc(var(--fu) * -4); }}
+/* 밝은 면이 바깥으로 튀어나온 모서리 = 다른 곳과 같은 둥글기 (RR칸 곡선 조각)
+   - 고른 탭 위쪽 양 모서리: 옆 어두운 칸 세로선 바깥 위
+   - 탭 줄 양 끝 어두운 칸 아래: 아래 칸 테두리와 만나는 곳 */
+{b} .tl-round::before, {b} .tr-round::after, {b} .tl-edge::before, {b} .tr-edge::after {{ content: ''; position: absolute; z-index: 3; pointer-events: none;
+  width: calc(var(--fu) * {RR}); height: calc(var(--fu) * {RR}); image-rendering: pixelated; background: 0 0 / 100% 100% no-repeat; }}
+{b} .tl-round::before {{ top: 0; left: calc(var(--fu) * -{RR + 2}); background-image: {CORNER_TR}; }}
+{b} .tr-round::after {{ top: 0; right: calc(var(--fu) * -{RR + 2}); background-image: {CORNER_TL}; }}
+{b} .tl-edge::before {{ top: calc(100% + var(--fu) * 2); left: calc(var(--fu) * -3); background-image: {CORNER_TL}; }}
+{b} .tr-edge::after {{ top: calc(100% + var(--fu) * 2); right: calc(var(--fu) * -3); background-image: {CORNER_TR}; }}
 {b} .tl-round.tr-round {{ border-image: {TAB_CELLS[('round', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
 {b} .tl-round.tr-join {{ border-image: {TAB_CELLS[('round', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
 {b} .tl-round.tr-edge {{ border-image: {TAB_CELLS[('round', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
