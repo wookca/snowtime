@@ -59,7 +59,7 @@ html, body {
 }
 .select.dragging { cursor: grabbing; }
 .select-panel {
-  cursor: auto; touch-action: auto;
+  cursor: auto; touch-action: manipulation;
   width: 100%; max-width: 720px;
   background: rgba(255, 255, 255, 0.94);
   border-radius: 20px; padding: 20px 18px 18px;
@@ -587,3 +587,8 @@ html, body {
   .guide { width: auto; min-width: 132px; padding: 8px 10px 4px; }
   .guide-list b { white-space: nowrap; }
 }
+
+/* 아이폰 확대 막기: 버튼·창은 두 번 탭해도 확대되지 않게 */
+button, input, .select-panel, .hud, .chat, .guide, .channel-box, .log-panel { touch-action: manipulation; }
+/* 이미 확대돼 버렸을 때는 두 손가락으로 다시 줄일 수 있게 (index.html 의 확대 감지) */
+html.zoomed, html.zoomed body, html.zoomed body * { touch-action: pinch-zoom !important; }
