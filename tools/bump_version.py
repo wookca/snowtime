@@ -12,6 +12,6 @@ for f in sorted(os.listdir(os.path.join(root, 'js'))):
 block = '<script type="importmap">\n' + json.dumps({'imports': imports}, indent=2, ensure_ascii=False) + '\n  </script>'
 s = re.sub(r'<script type="importmap">.*?</script>', lambda m: block, s, flags=re.S)
 s = re.sub(r'<script type="module" src="js/main\.js[^"]*"></script>', f'<script type="module" src="js/main.js?v={v}"></script>', s)
-s = re.sub(r'href="css/style\.css[^"]*"', f'href="css/style.css?v={v}"', s)
+s = re.sub(r'href="css/(style|ui-styles)\.css[^"]*"', lambda m: f'href="css/{m.group(1)}.css?v={v}"', s)
 open(p, 'w', encoding='utf-8').write(s)
 print('version', v)

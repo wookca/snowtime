@@ -13,8 +13,16 @@ export function fontPixel() {
   const n = Math.max(1, Math.round(dpr));
   return n / dpr; // CSS px
 }
+// UI 도트 한 칸(아이콘·창 테두리): 큰 화면은 약 2px, 폰은 약 1.3px — 역시 화면 픽셀 정수 칸으로
+export function uiDot() {
+  const dpr = window.devicePixelRatio || 1;
+  const target = window.innerWidth <= 520 ? 1.34 : 2;
+  return Math.max(1, Math.round(dpr * target)) / dpr;
+}
 function applyFontPixel() {
-  document.documentElement.style.setProperty('--fp', `${fontPixel()}px`);
+  const st = document.documentElement.style;
+  st.setProperty('--fp', `${fontPixel()}px`);
+  st.setProperty('--u', `${uiDot()}px`);
 }
 applyFontPixel();
 window.addEventListener('resize', applyFontPixel);

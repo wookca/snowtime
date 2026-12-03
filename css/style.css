@@ -417,13 +417,14 @@ html, body {
   --px-acc: 0 calc(-1 * var(--b)) 0 0 var(--accent), 0 var(--b) 0 0 var(--accent), calc(-1 * var(--b)) 0 0 0 var(--accent), var(--b) 0 0 0 var(--accent);
   --px-window: var(--px-out), inset 0 0 0 var(--b) var(--frame), inset 0 0 0 calc(var(--b) * 2) #fff;
   --f-huge: calc(var(--fp) * 45);
-  --ik: 2; /* 도트 아이콘 확대 배율 */
+  --u: 2px; /* UI 도트 한 칸 (js/pixelui.js 가 계산) */
+  --d: var(--u); /* 도트 아이콘 한 칸 */
 }
 /* 도트 아이콘 */
 .pxi { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
-.pxi-svg { stroke: none; fill: none; flex: none; display: block; width: calc(var(--fp) * var(--w) * var(--ik)); height: calc(var(--fp) * var(--h) * var(--ik)); }
+.pxi-svg { stroke: none; fill: none; flex: none; display: block; width: calc(var(--d) * var(--w)); height: calc(var(--d) * var(--h)); }
 .pxi-svg .k { fill: var(--ink); } .pxi-svg .w { fill: #fff; } .pxi-svg .a { fill: var(--accent); } .pxi-svg .g { fill: #a5b3c1; } .pxi-svg .b { fill: #3a8ee6; }
-.pxi-raster { display: block; width: calc(var(--fp) * var(--w) * var(--ik)); height: calc(var(--fp) * var(--h) * var(--ik)); image-rendering: pixelated; }
+.pxi-raster { display: block; width: calc(var(--d) * var(--w)); height: calc(var(--d) * var(--h)); image-rendering: pixelated; }
 .hud-icon .snd-off { display: none; }
 .hud-icon.muted .snd-on { display: none; }
 .hud-icon.muted .snd-off { display: block; }
@@ -498,10 +499,10 @@ html, body {
 .guide { background: var(--paper); box-shadow: var(--px-window); padding: 12px 14px 8px; }
 .guide-head { color: var(--accent); }
 .guide-x, .log-x, .channel-close { display: inline-flex; padding: 2px; background: none; border: 0; cursor: pointer; }
-.guide-x .pxi-svg, .log-x .pxi-svg, .channel-close .pxi-svg { --ik: 1; }
+.guide-x .pxi-svg, .log-x .pxi-svg, .channel-close .pxi-svg { --d: var(--fp); }
 .guide-list li { border-top: var(--fp) dashed #c9d3dd; }
 .g-ico { background: var(--paper2); }
-@media (max-width: 520px) { .guide-list .pxi-raster { --ik: 1; } }
+@media (max-width: 520px) { .guide-list .pxi-raster { --d: var(--fp); } }
 
 /* 채널 · 기록 */
 .channel-box { background: var(--paper); box-shadow: var(--px-window); }
