@@ -237,7 +237,7 @@ const rotArrows = new THREE.Group();
 {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); // 바닥 눈과 같은 재질
   for (const c of [0, Math.PI]) { // 오른쪽, 왼쪽
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(rotateArrowShape(c, 1.05, 1.15, 0.1)), mat);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(rotateArrowShape(c, 1.0, 1.6, 0.17)), mat); // 반지름 1.6, 굵기 0.17
     m.rotation.x = -Math.PI / 2;
     m.position.y = 0.025;
     m.receiveShadow = true;
@@ -1510,17 +1510,18 @@ function updateCamera(dt, time) {
     const a = state.camYaw + selYaw; // 꾸미기 창에서 끌어 돌린 만큼 더해서
     preview.position.set(anchor.x, 0, anchor.z);
     rotArrows.position.set(anchor.x, 0, anchor.z);
-    rotArrows.rotation.y = a; // 카메라 쪽이 앞 → 화살표는 늘 화면 양옆
     camPos.set(anchor.x + Math.sin(a) * dist, CHAR_HEIGHT * 0.5 + dist * selTilt, anchor.z + Math.cos(a) * dist);
     const k = 1 - Math.exp(-dt * 4);
     camera.position.lerp(camPos, k);
     lookAt.lerp(tmp.set(anchor.x, CHAR_HEIGHT * 0.5, anchor.z), k);
+    // 바닥 화살표는 실제 카메라 위치를 따라 돌림 → 카메라가 부드럽게 따라오는 중에도 늘 화면 좌우에
+    rotArrows.rotation.y = Math.atan2(camera.position.x - anchor.x, camera.position.z - anchor.z);
     // 미리보기가 떠 있는 동안은 원래 몸은 숨김 (같은 자리에서 바뀌는 것처럼)
     // (불러둔 모델은 다른 플레이어 표시에도 복제해 쓰니 모델 자체는 건드리지 않고, 내 몸 그룹만 숨김)
     body.visible = preview.children.length === 0;
     rotArrows.visible = selecting;
-    // 살짝 옆을 보며 좌우로 천천히 돌고, 바뀔 때 폴짝
-    preview.rotation.y = state.camYaw + 0.4 + Math.sin(time * 0.7) * (selDrag ? 0 : 0.35); // 끄는 동안은 흔들지 않음
+    // 반측면(약 45°)을 보여줌 → 옆에 있는 눈 색이 보이게. 아주 살짝만 흔들고, 바뀔 때 폴짝
+    preview.rotation.y = state.camYaw + 0.8 + Math.sin(time * 0.7) * (selDrag ? 0 : 0.1); // 끄는 동안은 흔들지 않음
     previewPopT += dt;
     const u = Math.min(1, previewPopT / 0.35);
     preview.position.y = Math.sin(Math.PI * u) * 0.25;
