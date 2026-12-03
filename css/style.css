@@ -148,38 +148,38 @@ html, body {
 .ico .barfg { fill: #ff8a3d; }
 .guide-touch { display: none; }
 @media (hover: none) and (pointer: coarse) { .guide-pc { display: none; } .guide-touch { display: block; } }
-/* 꾸미기: 부위 탭 (머리·얼굴·목·등 + 랜덤) */
-.slot-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+/* 꾸미기: 폴더 탭 — 고른 탭은 아래 칸과 이어져 열린 모양 */
+.slot-tabs { display: flex; align-items: flex-end; gap: 2px; position: relative; z-index: 1; }
 .slot-tab {
-  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px;
-  border: 2px solid #e1e8ef; border-radius: 12px; background: #f6f9fc; padding: 6px 4px;
-  font: inherit; color: inherit; cursor: pointer; transition: border-color 0.12s, background 0.12s;
+  flex: 0 0 auto; min-width: 62px; padding: 7px 14px 7px; margin-bottom: -2px;
+  border: 2px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0;
+  background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: #93a1af; cursor: pointer;
 }
-.slot-tab b { font-size: 14px; }
-.slot-tab .slot-item { font-size: 11px; color: #8796a5; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slot-tab.active { border-color: #f26b1d; background: #fff3ea; }
-.slot-tab.active .slot-item { color: #c2541a; }
-.slot-tab.dice { flex: 0 0 52px; justify-content: center; }
-.dice-icon { width: 24px; height: 24px; fill: none; stroke: #5f6f80; stroke-width: 1.8; }
-.dice-icon circle { fill: #5f6f80; stroke: none; }
-.slot-tab.dice:active .dice-icon { transform: rotate(90deg); transition: transform 0.15s; }
-/* 악세사리 카드: 한 줄에 다 보이게 (부위마다 6개 이하) */
-.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 2px 0 10px; min-height: 124px; }
-.card { flex: 0 0 96px; padding: 6px 4px 8px; border-radius: 12px; }
-.card .thumb { width: 76px; height: 76px; margin-bottom: 4px; }
+.slot-tab:hover { color: #4a5868; }
+.slot-tab.active { background: #f4f7fa; border-color: #dbe3eb; color: #1f2a36; padding-bottom: 9px; }
+.look-dice {
+  margin-left: auto; align-self: center; width: 34px; height: 30px; margin-bottom: 4px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+}
+.look-dice:hover { background: #eef2f6; }
+.dice-icon { width: 22px; height: 22px; fill: none; stroke: #7d8b99; stroke-width: 1.8; }
+.dice-icon circle { fill: #7d8b99; stroke: none; }
+.look-dice:active .dice-icon { transform: rotate(90deg); transition: transform 0.15s; }
+/* 악세사리 칸: 작은 아이콘을 늘 두 줄로 (열 수는 js에서 --cols) */
+.cards {
+  display: grid; grid-template-columns: repeat(var(--cols, 3), 52px); gap: 8px; justify-content: center;
+  border: 2px solid #dbe3eb; border-radius: 0 12px 12px 12px; background: #f4f7fa;
+  padding: 12px; margin-bottom: 12px; min-height: 0;
+}
+.card { width: 52px; height: 52px; padding: 3px; border-radius: 10px; background: #fff; flex: none; }
+.card .thumb { width: 42px; height: 42px; margin: 0 auto; }
 .card .art { background-size: 100%; image-rendering: pixelated; }
-.card .name { font-size: 13px; }
-.none-icon { position: absolute; inset: 22%; width: 56%; height: 56%; fill: none; stroke: #b4c1ce; stroke-width: 2; stroke-linecap: round; }
-@media (min-width: 680px) { .select-panel { max-width: 680px; } }
-/* 폰: 카드를 옆으로 넘겨 보기 */
+.none-icon { position: absolute; inset: 24%; width: 52%; height: 52%; fill: none; stroke: #b4c1ce; stroke-width: 2; stroke-linecap: round; }
+@media (min-width: 680px) { .select-panel { max-width: 560px; } }
 @media (max-width: 520px) {
-  .cards { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: thin; min-height: 0; }
-  .card { flex: 0 0 82px; padding: 5px 3px 7px; }
-  .card .thumb { width: 64px; height: 64px; }
-  .card .name { font-size: 12px; }
-  .slot-tab { padding: 5px 2px; }
-  .slot-tab b { font-size: 13px; }
-  .slot-tab.dice { flex-basis: 44px; }
+  .slot-tab { min-width: 0; flex: 1 1 0; padding: 7px 4px; font-size: 13px; }
+  .look-dice { flex: 0 0 34px; }
 }
 
 /* 좁은 화면(폰): 그림 + 제목만 작게, 가운데 눈새을 가리지 않게 */

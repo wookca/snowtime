@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { labelParts } from './parts.js';
-import { OutlinePass, enableOutline } from './outline.js';
+import { OutlinePass, enableOutline, SOFT_PART } from './outline.js';
 import { animateBody, pokePress, pokeRelease, LONG_POKE } from './anim.js';
 import { Net, detectServer, fetchChannels, SESSION_ID } from './net.js';
 import { RemotePlayers } from './remote.js';
@@ -217,6 +217,34 @@ const spawnGlow = new THREE.Mesh(
 spawnGlow.rotation.x = -Math.PI / 2;
 spawnGlow.position.y = 0.02;
 scene.add(spawnGlow);
+
+// 꾸미기 창: 캐릭터 발밑 바닥에 회전 화살표 2개 (마법진처럼 바닥에 누워 있고, 카메라에서 볼 때 양옆)
+// 색은 바닥 눈과 같은 흰색 + 눈더미처럼 연한 외곽선 → 과하지 않게
+function rotateArrowShape(center, span, r, w) {
+  // center 각도를 가운데로 span 만큼의 호 + 끝(시계 반대 방향)에 화살촉
+  const a0 = center - span / 2, a1 = center + span / 2, head = 0.22, steps = 14;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * (i / steps); pts.push([Math.cos(a) * (r + w / 2), Math.sin(a) * (r + w / 2)]); }
+  pts.push([Math.cos(a1) * (r + w * 1.6), Math.sin(a1) * (r + w * 1.6)]);
+  pts.push([Math.cos(a1 + head) * r, Math.sin(a1 + head) * r]);
+  pts.push([Math.cos(a1) * (r - w * 1.6), Math.sin(a1) * (r - w * 1.6)]);
+  for (let i = steps; i >= 0; i--) { const a = a0 + (a1 - a0) * (i / steps); pts.push([Math.cos(a) * (r - w / 2), Math.sin(a) * (r - w / 2)]); }
+  return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+}
+const rotArrows = new THREE.Group();
+{
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); // 바닥 눈과 같은 재질
+  for (const c of [0, Math.PI]) { // 오른쪽, 왼쪽
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(rotateArrowShape(c, 1.05, 1.15, 0.1)), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.025;
+    m.receiveShadow = true;
+    rotArrows.add(m);
+  }
+  enableOutline(rotArrows, SOFT_PART);
+  rotArrows.visible = false;
+  scene.add(rotArrows);
+}
 
 // ─────────────────────────────────────────────
 // 플레이어
@@ -483,13 +511,13 @@ function buildLookUI() {
     b.type = 'button';
     b.className = 'slot-tab';
     b.dataset.slot = slot.id;
-    b.innerHTML = `<b>${slot.name}</b><span class="slot-item"></span>`;
+    b.textContent = slot.name;
     b.addEventListener('click', () => { activeSlot = slot.id; renderCards(); playChirp({ combo: 0, volume: 0.5 }); });
     tabs.appendChild(b);
   }
   const dice = document.createElement('button');
   dice.type = 'button';
-  dice.className = 'slot-tab dice';
+  dice.className = 'look-dice';
   dice.title = '랜덤 꾸미기';
   dice.setAttribute('aria-label', '랜덤 꾸미기');
   dice.innerHTML = DICE_SVG;
@@ -499,21 +527,19 @@ function buildLookUI() {
 }
 
 function renderCards() {
-  document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => {
-    t.classList.toggle('active', t.dataset.slot === activeSlot);
-    const it = itemOf(t.dataset.slot, state.look[t.dataset.slot]);
-    t.querySelector('.slot-item').textContent = it && it.build ? it.name : '-';
-  });
+  document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
   const wrap = $('cards');
   wrap.innerHTML = '';
-  for (const it of itemsOf(activeSlot)) {
+  const list = itemsOf(activeSlot);
+  wrap.style.setProperty('--cols', Math.max(1, Math.ceil(list.length / 2))); // 늘 두 줄
+  for (const it of list) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'card' + (state.look[activeSlot] === it.id ? ' selected' : '');
     b.dataset.id = it.id;
+    b.setAttribute('aria-label', it.name); // 이름은 화면에 안 보이고 읽어주기용
     const img = thumbs.get(`${it.slot}:${it.id}`);
-    b.innerHTML = `<div class="thumb">${it.build || it.file ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}</div>
-      <div class="name">${it.name}</div>`;
+    b.innerHTML = `<div class="thumb">${it.build || it.file ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}</div>`;
     b.addEventListener('click', () => {
       if (state.look[activeSlot] === it.id) return;
       setLook({ ...state.look, [activeSlot]: it.id });
@@ -1406,6 +1432,7 @@ function updateCamera(dt, time) {
   else if (camera.view && camera.view.enabled) camera.clearViewOffset();
 
   if (state.playing) {
+    rotArrows.visible = false;
     camTarget.copy(player.position);
     camPos.set(0, Math.sin(state.camPitch), Math.cos(state.camPitch))
       .multiplyScalar(state.camDist).applyQuaternion(yawQ).add(camTarget);
@@ -1421,6 +1448,8 @@ function updateCamera(dt, time) {
     const dist = THREE.MathUtils.clamp(CHAR_HEIGHT / (2 * tanHalf * 0.36 * frac), 4, 16);
     const a = state.camYaw + selYaw; // 꾸미기 창에서 끌어 돌린 만큼 더해서
     preview.position.set(anchor.x, 0, anchor.z);
+    rotArrows.position.set(anchor.x, 0, anchor.z);
+    rotArrows.rotation.y = a; // 카메라 쪽이 앞 → 화살표는 늘 화면 양옆
     camPos.set(anchor.x + Math.sin(a) * dist, CHAR_HEIGHT * 0.5 + dist * selTilt, anchor.z + Math.cos(a) * dist);
     const k = 1 - Math.exp(-dt * 4);
     camera.position.lerp(camPos, k);
@@ -1428,6 +1457,7 @@ function updateCamera(dt, time) {
     // 미리보기가 떠 있는 동안은 원래 몸은 숨김 (같은 자리에서 바뀌는 것처럼)
     // (불러둔 모델은 다른 플레이어 표시에도 복제해 쓰니 모델 자체는 건드리지 않고, 내 몸 그룹만 숨김)
     body.visible = preview.children.length === 0;
+    rotArrows.visible = selecting;
     // 살짝 옆을 보며 좌우로 천천히 돌고, 바뀔 때 폴짝
     preview.rotation.y = state.camYaw + 0.4 + Math.sin(time * 0.7) * (selDrag ? 0 : 0.35); // 끄는 동안은 흔들지 않음
     previewPopT += dt;
@@ -1881,7 +1911,7 @@ async function init() {
   $('nameInput').value = savedName();
   if (state.online) {
     snowPiles.clear(); // 온라인: 눈무더기는 서버 목록으로만 (로딩 화면이 걷히기 전이라 안 보임)
-    $('select').querySelector('.sub').textContent = '닉네임을 정하고, 눈새를 꾸며 주세요 · 위쪽 화면을 끌면 돌려 볼 수 있어요';
+    $('select').querySelector('.sub').textContent = '닉네임을 정하고, 눈새를 꾸며 주세요';
   }
 
   try {
