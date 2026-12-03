@@ -1,0 +1,65 @@
+import * as THREE from 'three';
+
+// ─────────────────────────────────────────────
+// 눈새 몸 색 · 눈 색 바꾸기
+// 모델(models/bird.glb) 텍스처는 16×16 이미지에 4픽셀 칸으로 색을 나눠 둔 팔레트:
+//   (0,0) 몸   (1,0) 흰색(배·눈 테두리)   (2,0) 눈   (3,0) 주황(부리·발)
+//   (0,1) 날개·꼬리 = 몸 색보다 반 톤 밝게 (잘 보이게)
+// 같은 배치로 이미지를 새로 그려 바꿔 끼우면 색이 바뀜
+// ─────────────────────────────────────────────
+export const BODY_COLORS = [
+  { name: '남색', hex: 0x232342 }, { name: '검정', hex: 0x26262b }, { name: '회색', hex: 0x6b7280 },
+  { name: '갈색', hex: 0x6e4630 }, { name: '빨강', hex: 0xc23a3a }, { name: '주황', hex: 0xe8782c },
+  { name: '노랑', hex: 0xf0c23a }, { name: '초록', hex: 0x2f8f55 }, { name: '하늘', hex: 0x4fa8e0 },
+  { name: '파랑', hex: 0x2f5fc4 }, { name: '보라', hex: 0x6a46c8 }, { name: '분홍', hex: 0xe882a4 },
+];
+export const EYE_COLORS = [
+  { name: '파랑', hex: 0x3d76cc }, { name: '하늘', hex: 0x5cc0f2 }, { name: '초록', hex: 0x3fae5a },
+  { name: '노랑', hex: 0xf5c63a }, { name: '주황', hex: 0xff8a2a }, { name: '빨강', hex: 0xe23a3a },
+  { name: '분홍', hex: 0xff8fa8 }, { name: '보라', hex: 0x8b5cf6 }, { name: '갈색', hex: 0x7a4a2a },
+  { name: '검정', hex: 0x22242e },
+];
+const WHITE = 0xffffff, ORANGE = 0xffc061;
+const CELL = 4, SIZE = 16;
+
+// 반 톤 밝게: 밝기(L)만 +9%
+export function halfLighter(hex) {
+  const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+  const hsl = {};
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  return new THREE.Color().setHSL(hsl.h, hsl.s, Math.min(1, hsl.l + 0.09), THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace);
+}
+
+const hexCss = (h) => '#' + h.toString(16).padStart(6, '0');
+const texCache = new Map();
+export function birdTexture(bodyIdx = 0, eyeIdx = 0) {
+  const key = `${bodyIdx}~${eyeIdx}`;
+  if (texCache.has(key)) return texCache.get(key);
+  const body = (BODY_COLORS[bodyIdx] || BODY_COLORS[0]).hex;
+  const eye = (EYE_COLORS[eyeIdx] || EYE_COLORS[0]).hex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = SIZE;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, SIZE, SIZE);
+  const cell = (cx, cy, hex) => { g.fillStyle = hexCss(hex); g.fillRect(cx * CELL, cy * CELL, CELL, CELL); };
+  cell(0, 0, body); cell(1, 0, WHITE); cell(2, 0, eye); cell(3, 0, ORANGE); cell(0, 1, halfLighter(body));
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = false; // glb UV 방향과 같게
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  texCache.set(key, tex);
+  return tex;
+}
+
+// 모델(복제본)의 눈새 몸 메시 재질을 이 색 텍스처로 바꿈 (악세사리는 건드리지 않음)
+export function paintBird(model, bodyIdx, eyeIdx) {
+  const tex = birdTexture(bodyIdx, eyeIdx);
+  model.traverse((o) => {
+    if (!o.isMesh || !o.material?.map || o.userData.isAccessory) return;
+    o.material = o.material.clone();
+    o.material.map = tex;
+  });
+}

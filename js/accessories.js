@@ -13,8 +13,8 @@ import { TOON_STEPS } from './pixelstyle.js';
 // 나중에 직접 모델링한 악세사리로 바꾸려면: 그 항목에 file: 'models/acc_이름.glb' 를 넣으면
 // build() 대신 그 파일을 불러서 같은 자리(새 모델 좌표)에 붙임
 //
-// 색 바꾸기: 아이템마다 대표 색(build(c)의 c)을 PALETTE 중에서 고름. 처음엔 아이템 기본색(def)
-// 네트워크·저장용 코드: 부위 순서대로 '아이템id~색번호' 를 '.' 로 이음 (예: beanie~0.scarf~0.none)
+// 아이템 색은 아이템마다 정해 둔 기본색(def, PALETTE 번호). 눈새 몸·눈 색은 js/birdcolors.js
+// 네트워크·저장용 코드: '몸색~눈색' 다음 부위 순서대로 아이템 id 를 '.' 로 이음 (예: 0~0.beanie.scarf.none)
 // ─────────────────────────────────────────────
 
 export const SLOTS = [
@@ -228,44 +228,28 @@ export const findItem = (slot, id) => ITEMS.find((i) => i.slot === slot && i.id 
 export const hasItem = (slot, id) => { const it = findItem(slot, id); return !!(it && (it.build || it.file)); };
 export const defaultColor = (slot, id) => findItem(slot, id)?.def ?? 0;
 
-// 꾸미기(look): { head: 'beanie', neck: 'scarf', back: 'none', color: { head: 0, neck: 0, back: 0 } }
-export const DEFAULT_LOOK = { head: 'beanie', neck: 'scarf', back: 'none', color: { head: P['빨강'], neck: P['빨강'], back: 0 } };
-
-// 아이템을 바꾸면 색은 그 아이템 기본색으로
-export function withItem(look, slot, id) {
-  return { ...look, [slot]: id, color: { ...look.color, [slot]: defaultColor(slot, id) } };
-}
-export function withColor(look, slot, colorIdx) {
-  return { ...look, color: { ...look.color, [slot]: colorIdx } };
-}
+// 꾸미기(look): { body: 0, eye: 0, head: 'beanie', neck: 'scarf', back: 'none' } — body·eye 는 js/birdcolors.js 색 번호
+export const DEFAULT_LOOK = { body: 0, eye: 0, head: 'beanie', neck: 'scarf', back: 'none' };
+const okIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
 export function encodeLook(look) {
-  return SLOTS.map((s) => {
-    const id = findItem(s.id, look[s.id]) ? look[s.id] : 'none';
-    if (!hasItem(s.id, id)) return 'none';
-    const c = look.color?.[s.id];
-    return `${id}~${Number.isInteger(c) && PALETTE[c] ? c : defaultColor(s.id, id)}`;
-  }).join('.');
+  const items = SLOTS.map((s) => (hasItem(s.id, look[s.id]) ? look[s.id] : 'none'));
+  return [`${look.body | 0}~${look.eye | 0}`, ...items].join('.');
 }
-export function decodeLook(code) {
+export function decodeLook(code, nBody = 99, nEye = 99) {
   const parts = String(code || '').split('.');
-  const look = { color: {} };
-  SLOTS.forEach((s, i) => {
-    const [id, c] = String(parts[i] || '').split('~');
-    look[s.id] = findItem(s.id, id) ? id : 'none';
-    const ci = Number(c);
-    look.color[s.id] = Number.isInteger(ci) && PALETTE[ci] ? ci : defaultColor(s.id, look[s.id]);
-  });
+  const [b, e] = String(parts[0] || '').split('~').map(Number);
+  const look = { body: okIdx(b, nBody) ? b : 0, eye: okIdx(e, nEye) ? e : 0 };
+  SLOTS.forEach((s, i) => { const id = parts[i + 1]; look[s.id] = findItem(s.id, id) ? id : 'none'; });
   return look;
 }
-export function randomLook() {
-  const look = { color: {} };
+export function randomLook(nBody, nEye) {
+  const look = { body: Math.floor(Math.random() * nBody), eye: Math.floor(Math.random() * nEye) };
   for (const s of SLOTS) {
     const list = itemsOf(s.id);
     // '없음'이 너무 자주 나오지 않게: 머리·목은 꼭 하나, 등은 '없음'도 나옴
     const pool = s.id === 'back' ? list : list.filter((i) => i.build);
     look[s.id] = pool[Math.floor(Math.random() * pool.length)].id;
-    look.color[s.id] = Math.random() < 0.5 ? defaultColor(s.id, look[s.id]) : Math.floor(Math.random() * PALETTE.length);
   }
   return look;
 }
@@ -274,7 +258,7 @@ export function randomLook() {
 const PART_BASE = 120;
 const builtCache = new Map(); // 같은 아이템·색은 한 번 만든 걸 복제 (지오메트리·재질 공유)
 const gltfCache = new Map();
-export function buildItem(slot, id, colorIdx, gltfLoader) {
+export function buildItem(slot, id, gltfLoader, colorIdx) {
   const item = findItem(slot, id);
   if (!item || (!item.build && !item.file)) return Promise.resolve(null);
   const ci = Number.isInteger(colorIdx) && PALETTE[colorIdx] ? colorIdx : (item.def ?? 0);
@@ -288,6 +272,7 @@ export function buildItem(slot, id, colorIdx, gltfLoader) {
       obj = (await gltfCache.get(item.file)).scene.clone(true);
     } else obj = item.build(PALETTE[ci].hex);
     obj.name = `acc_${slot}_${id}`;
+    obj.traverse((o) => { o.userData.isAccessory = true; });
     const slotIdx = SLOTS.findIndex((s) => s.id === slot);
     enableOutline(obj, PART_BASE + slotIdx);
     obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
@@ -303,7 +288,7 @@ export async function dressModel(model, look, gltfLoader) {
   model.traverse((o) => { if (o.name === 'AccMount') mount = o; });
   if (!mount) return model;
   mount.clear();
-  const objs = await Promise.all(SLOTS.map((s) => buildItem(s.id, look[s.id], look.color?.[s.id], gltfLoader)));
+  const objs = await Promise.all(SLOTS.map((s) => buildItem(s.id, look[s.id], gltfLoader)));
   for (const o of objs) if (o) mount.add(o);
   return model;
 }

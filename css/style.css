@@ -177,14 +177,17 @@ html, body {
 .card { width: 52px; height: 52px; padding: 3px; border-radius: 10px; background: #fff; flex: none; }
 /* 색 고르기: 아이콘 아래 한 줄 */
 .palette {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-  margin-top: 12px; padding-top: 10px; border-top: 1px dashed #d3dce5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
 }
 .chip {
   width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
   background: var(--c); border: 2px solid rgba(27, 23, 38, 0.18);
 }
 .chip.selected { border-color: #fff; box-shadow: 0 0 0 2px #f26b1d; }
+.palette + .palette { margin-top: 12px; }
+.cards.colors { display: grid; justify-content: center; } /* 몸·눈 두 줄을 왼쪽 맞춤으로 가운데에 */
+.cards.colors .palette { justify-content: flex-start; }
+.palette-label { width: 22px; font-size: 13px; font-weight: 700; color: #6b7a89; text-align: left; }
 .chip:hover:not(.selected) { transform: scale(1.12); }
 .card .thumb { width: 42px; height: 42px; margin: 0 auto; }
 .card .art { background-size: 100%; image-rendering: pixelated; }
@@ -194,6 +197,7 @@ html, body {
   .slot-tab { min-width: 0; flex: 1 1 0; padding: 7px 4px; font-size: 13px; }
   .look-dice { flex: 0 0 34px; }
   .palette { gap: 4px; flex-wrap: nowrap; }
+  .palette-label { width: 18px; font-size: 12px; }
   .chip { width: 21px; height: 21px; }
 }
 

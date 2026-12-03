@@ -21,7 +21,9 @@ import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, pixelScale } from './config.js';
 import { toonMaterial } from './pixelstyle.js';
-import { SLOTS, ITEMS, PALETTE, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook, randomLook, withItem, withColor, dressModel, buildItem } from './accessories.js';
+import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomLook, dressModel, buildItem } from './accessories.js';
+import { BODY_COLORS, EYE_COLORS, paintBird } from './birdcolors.js';
+const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length);
 
 // ─────────────────────────────────────────────
 // 설정
@@ -404,7 +406,9 @@ function loadCharacter(ch, variantId) {
   if (modelCache.has(key)) return modelCache.get(key);
   const p = loadBaseCharacter(ch).then(async (base) => {
     const model = base.clone(true); // 지오메트리는 공유
-    await dressModel(model, decodeLook(code), gltfLoader);
+    const look = decodeLook(code);
+    paintBird(model, look.body, look.eye); // 몸·눈 색 (js/birdcolors.js)
+    await dressModel(model, look, gltfLoader);
     model.userData.clips = base.userData.clips;
     model.userData.dims = measureBody(model, ch); // 모자까지 포함한 키 (이름표 높이)
     return model;
@@ -491,12 +495,14 @@ const setLoading = (t) => { $('loadingText').textContent = t; };
 // 꾸미기 선택창: 캐릭터는 눈새 하나, 부위(머리·목·등)마다 악세사리와 색을 고름
 // 고른 꾸미기는 이 브라우저에 저장 (다음에 와도 그대로)
 // ─────────────────────────────────────────────
-const LOOK_KEY = 'snowtimeLook';
+const LOOK_KEY = 'snowtimeLook2';
 function savedLook() { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } }
 state.selectedId = CHARACTERS[0].id;
 state.look = decodeLook(savedLook() || encodeLook(DEFAULT_LOOK));
 state.variant = encodeLook(state.look);
-let activeSlot = SLOTS[0].id;
+// 탭: 색(몸·눈) + 악세사리 부위들
+const TABS = [{ id: 'color', name: '색' }, ...SLOTS];
+let activeSlot = TABS[0].id;
 const thumbs = new Map(); // 'slot:id:색' → 카드 그림 (dataURL)
 
 const NONE_SVG = `<svg class="none-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 L18 6"/></svg>`;
@@ -505,7 +511,7 @@ const DICE_SVG = `<svg class="dice-icon" viewBox="0 0 24 24" aria-hidden="true">
 function buildLookUI() {
   const tabs = $('slotTabs');
   tabs.innerHTML = '';
-  for (const slot of SLOTS) {
+  for (const slot of TABS) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'slot-tab';
@@ -520,7 +526,7 @@ function buildLookUI() {
   dice.title = '랜덤 꾸미기';
   dice.setAttribute('aria-label', '랜덤 꾸미기');
   dice.innerHTML = DICE_SVG;
-  dice.addEventListener('click', () => { setLook(randomLook()); selectChirp(); track('look_random'); });
+  dice.addEventListener('click', () => { setLook(randomLook(BODY_COLORS.length, EYE_COLORS.length)); selectChirp(); track('look_random'); });
   tabs.appendChild(dice);
   renderCards();
 }
@@ -529,7 +535,34 @@ function renderCards() {
   document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
   const wrap = $('cards');
   wrap.innerHTML = '';
-  wrap.classList.toggle('first', activeSlot === SLOTS[0].id); // 맨 왼쪽 탭이 열렸을 때만 왼쪽 위 모서리를 각지게 (탭과 이어짐)
+  wrap.classList.toggle('first', activeSlot === TABS[0].id);
+  wrap.classList.toggle('colors', activeSlot === 'color'); // 맨 왼쪽 탭이 열렸을 때만 왼쪽 위 모서리를 각지게 (탭과 이어짐)
+  if (activeSlot === 'color') {
+    // 색 탭: 몸 색, 눈 색 (날개·꼬리는 몸 색보다 반 톤 밝게 자동)
+    for (const [key, label, list] of [['body', '몸', BODY_COLORS], ['eye', '눈', EYE_COLORS]]) {
+      const row = document.createElement('div');
+      row.className = 'palette';
+      const lb = document.createElement('span');
+      lb.className = 'palette-label';
+      lb.textContent = label;
+      row.appendChild(lb);
+      list.forEach((c, i) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip' + (state.look[key] === i ? ' selected' : '');
+        chip.style.setProperty('--c', '#' + c.hex.toString(16).padStart(6, '0'));
+        chip.setAttribute('aria-label', `${label} ${c.name}`);
+        chip.addEventListener('click', () => {
+          if (state.look[key] === i) return;
+          setLook({ ...state.look, [key]: i });
+          selectChirp();
+        });
+        row.appendChild(chip);
+      });
+      wrap.appendChild(row);
+    }
+    return;
+  }
   const list = itemsOf(activeSlot);
   const grid = document.createElement('div'); // 아이콘 칸: 늘 두 줄
   grid.className = 'icons';
@@ -543,34 +576,14 @@ function renderCards() {
     b.dataset.id = it.id;
     b.setAttribute('aria-label', it.name); // 이름은 화면에 안 보이고 읽어주기용
     const has = !!(it.build || it.file);
-    const ci = sel === it.id ? state.look.color[activeSlot] : it.def; // 고른 아이템은 고른 색으로
-    const img = has ? thumbOf(it.slot, it.id, ci) : null;
+    const img = has ? thumbOf(it.slot, it.id, it.def) : null;
     b.innerHTML = `<div class="thumb">${has ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}</div>`;
     b.addEventListener('click', () => {
       if (state.look[activeSlot] === it.id) return;
-      setLook(withItem(state.look, activeSlot, it.id));
+      setLook({ ...state.look, [activeSlot]: it.id });
       selectChirp();
     });
     grid.appendChild(b);
-  }
-  // 색 고르기: 아이템을 골랐을 때만 (아이콘 두 줄 아래)
-  if (hasItem(activeSlot, sel)) {
-    const row = document.createElement('div');
-    row.className = 'palette';
-    PALETTE.forEach((c, i) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'chip' + (state.look.color[activeSlot] === i ? ' selected' : '');
-      chip.style.setProperty('--c', '#' + c.hex.toString(16).padStart(6, '0'));
-      chip.setAttribute('aria-label', c.name);
-      chip.addEventListener('click', () => {
-        if (state.look.color[activeSlot] === i) return;
-        setLook(withColor(state.look, activeSlot, i));
-        selectChirp();
-      });
-      row.appendChild(chip);
-    });
-    wrap.appendChild(row);
   }
 }
 
@@ -606,7 +619,7 @@ function thumbRenderer() {
 async function renderThumb(slot, id, ci) {
   const r = thumbRenderer();
   if (!r) return null;
-  const obj = await buildItem(slot, id, ci, gltfLoader);
+  const obj = await buildItem(slot, id, gltfLoader, ci);
   if (!obj) return null;
   thumbScene.add(obj);
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -1990,15 +2003,22 @@ function moveLookSelection(dir, e) {
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return false;
   e.preventDefault();
   if (dir === 'up' || dir === 'down') {
-    const i = SLOTS.findIndex((x) => x.id === activeSlot);
-    activeSlot = SLOTS[(i + (dir === 'down' ? 1 : SLOTS.length - 1)) % SLOTS.length].id;
+    const i = TABS.findIndex((x) => x.id === activeSlot);
+    activeSlot = TABS[(i + (dir === 'down' ? 1 : TABS.length - 1)) % TABS.length].id;
     renderCards();
+    return true;
+  }
+  const step = dir === 'right' ? 1 : -1;
+  if (activeSlot === 'color') { // 색 탭: 좌우로 몸 색
+    const n = BODY_COLORS.length;
+    setLook({ ...state.look, body: (state.look.body + step + n) % n });
+    selectChirp();
     return true;
   }
   const list = itemsOf(activeSlot);
   const i = list.findIndex((x) => x.id === state.look[activeSlot]);
-  const next = list[(i + (dir === 'right' ? 1 : list.length - 1)) % list.length];
-  setLook(withItem(state.look, activeSlot, next.id));
+  const next = list[(i + step + list.length) % list.length];
+  setLook({ ...state.look, [activeSlot]: next.id });
   selectChirp();
   document.querySelector(`.card[data-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return true;
