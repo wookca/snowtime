@@ -28,3 +28,6 @@ export function serverUrl() {
 //   예) 기기 픽셀 높이 800 → 2배(400줄), 1080 → 3배(360줄), 1440 → 4배(360줄)
 // ─────────────────────────────────────────────
 export const PIXEL_HEIGHT = 400;
+
+// 배경음악: 개발 중 새로고침이 잦아서 잠시 꺼 둠 (파일도 안 받음, 음표 버튼도 숨김). 다시 쓰려면 true
+export const BGM_ENABLED = false;

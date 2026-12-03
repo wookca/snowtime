@@ -19,7 +19,7 @@ import { abilityOf, ballSizeOf, hitExtraOf, hitShape } from './abilities.js';
 import { JoinLog } from './joinlog.js';
 import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
-import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT } from './config.js';
+import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
 import { iconSVG, circleSVG, mountIcons, pixelizeAll } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
@@ -892,6 +892,7 @@ function volumeControl(btn, { name, label, isOn, setOn, getVol, setVol }) {
   apply();
 }
 volumeControl($('soundBtn'), { name: 'sound', label: '효과음', isOn: isSoundOn, setOn: setSoundOn, getVol: getSfxVol, setVol: setSfxVol });
+if (!BGM_ENABLED) $('bgmBtn').style.display = 'none'; // 배경음악 잠시 끔 (js/config.js)
 volumeControl($('bgmBtn'), { name: 'bgm', label: '배경음악', isOn: isBgmOn, setOn: setBgmOn, getVol: getBgmVol, setVol: setBgmVol });
 $('guideClose').addEventListener('click', () => setGuide(false));
 $('changeBtn').addEventListener('click', openSelect);

@@ -1,3 +1,4 @@
+import { BGM_ENABLED } from './config.js';
 // ─────────────────────────────────────────────
 // 소리: 눈 밟는 소리 (sounds/ 폴더의 녹음을 한 발짝씩 잘라 둔 것, 출처는 sounds/README.md)
 // 브라우저는 처음 터치/클릭 전엔 소리를 막으니, 첫 입력 때 켬
@@ -58,7 +59,7 @@ let bgmOn = true;
 try { bgmOn = localStorage.getItem('bgmOn') !== '0'; } catch {}
 let bgmEl = null, bgmGain = null;
 function startBgm() {
-  if (!ctx) return;
+  if (!ctx || !BGM_ENABLED) return; // 꺼 두면 파일을 아예 받지 않음 (js/config.js)
   if (!bgmEl) {
     bgmEl = new Audio(BGM_URL);
     bgmEl.loop = true;
@@ -85,8 +86,9 @@ export function setBgmVol(v) {
   if (bgmGain) bgmGain.gain.setTargetAtTime(bgmLevel(), ctx.currentTime, 0.02);
   else if (bgmEl) bgmEl.volume = Math.min(1, bgmLevel());
 }
-export function isBgmOn() { return bgmOn; }
+export function isBgmOn() { return BGM_ENABLED && bgmOn; }
 export function setBgmOn(v) {
+  if (!BGM_ENABLED) return;
   bgmOn = v;
   try { localStorage.setItem('bgmOn', v ? '1' : '0'); } catch {}
   if (!bgmEl) return;
