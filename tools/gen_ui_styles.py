@@ -254,7 +254,7 @@ TOP_NOTCH = notch_polygon(RR)
 TOP_NOTCH_DEEP = TOP_NOTCH.replace('0 100%', '0 calc(100% + var(--fu) * 3)').replace('100% 100%', '100% calc(100% + var(--fu) * 3)')  # 아래 칸에 걸친 2줄까지 보이게
 # 고르지 않은 탭 칸 (레퍼런스처럼 직각 안쪽 모서리 없이): 왼쪽 3칸 + 가운데 1칸 + 오른쪽 3칸, 가운데 줄 1 + 아래 5줄(2줄은 아래 칸에 걸침)
 TAB_LEFT = {
-    'round': ['KDD', '.KD', '..K', '...', '...'],   # 고른 탭과 만나는 쪽: 아래 모서리 둥글게
+    'round': ['KDD', 'KDD', 'KKK', '...', '...'],   # 고른 탭과 만나는 쪽: 아래는 직각 그대로 (밝은 면 쪽에서 보면 안쪽으로 꺾이는 모서리)
     'join':  ['KDD', 'KDD', 'KKK', '...', '...'],   # 고르지 않은 칸끼리: 이어짐
     'edge':  ['KDD', 'KDD', 'KDK', 'KK.', 'K..'],   # 줄 맨 끝: 아랫선이 칸 테두리로 둥글게 이어짐
 }
@@ -288,6 +288,10 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .look-dice.off {{ cursor: default; }}
 {b} .look-dice.off .pxi-svg {{ visibility: hidden; }}
 {b} .tl-join {{ margin-left: calc(var(--fu) * -1); }}   /* 고르지 않은 칸끼리 사이 선 한 줄로 */
+/* 고른 탭의 위쪽 양 모서리(밝은 면이 바깥으로 튀어나온 모서리)는 한 칸 둥글게: 옆 칸 세로선 바로 바깥 윗줄에 선 한 점 */
+{b} .tl-round::before, {b} .tr-round::after {{ content: ''; position: absolute; top: var(--fu); width: var(--fu); height: var(--fu); background: {K}; z-index: 3; }}
+{b} .tl-round::before {{ left: calc(var(--fu) * -4); }}
+{b} .tr-round::after {{ right: calc(var(--fu) * -4); }}
 {b} .tl-round.tr-round {{ border-image: {TAB_CELLS[('round', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
 {b} .tl-round.tr-join {{ border-image: {TAB_CELLS[('round', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
 {b} .tl-round.tr-edge {{ border-image: {TAB_CELLS[('round', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
