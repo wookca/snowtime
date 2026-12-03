@@ -20,7 +20,7 @@ import { JoinLog } from './joinlog.js';
 import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
-import { iconSVG, circleSVG, mountIcons, pixelizeAll } from './pixelui.js';
+import { iconSVG, circleSVG, mountIcons, pixelizeAll, placeTag } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
@@ -1810,7 +1810,7 @@ function updateMyLabel() {
   labelPos.copy(player.position).setY(myTop() + 0.15 - (myTop() - 0.55) * (state.fall || 0)).project(camera);
   const visible = labelPos.z < 1 && Math.abs(labelPos.x) < 1.1 && Math.abs(labelPos.y) < 1.1;
   myLabel.style.display = visible ? '' : 'none';
-  if (visible) myLabel.style.transform = `translate(${(labelPos.x * 0.5 + 0.5) * window.innerWidth}px, ${(-labelPos.y * 0.5 + 0.5) * window.innerHeight}px) translate(-50%, -100%)`;
+  if (visible) placeTag(myLabel, (labelPos.x * 0.5 + 0.5) * window.innerWidth, (-labelPos.y * 0.5 + 0.5) * window.innerHeight);
 }
 
 function setNetStatus(text) {

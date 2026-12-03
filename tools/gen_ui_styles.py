@@ -30,6 +30,42 @@ def frame(rows, pal, sl, unit='--fu'):
             f'border-image: {png(rows, pal)} {t} {r} {b} {l} fill / {bw} / 0 stretch; '
             f'image-rendering: pixelated; background: none; box-shadow: none;')
 
+def pill(fill, line='K', H=13):
+    """양옆이 반원인 알약 모양 (첨부 버튼처럼). 왼쪽 끝·가운데 한 줄·오른쪽 끝 세 장 → 배경 세 겹"""
+    r = H / 2
+    rows = []
+    for y in range(H):
+        row = ''
+        for x in range(H):
+            def inside(px, py):
+                return 0 <= px < H and 0 <= py < H and ((px + .5 - r) ** 2 + (py + .5 - r) ** 2) <= r * r + 0.3
+            if not inside(x, y): row += '.'; continue
+            edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            row += line if edge else fill
+        rows.append(row)
+    c = H // 2
+    left = [r_[:c] for r_ in rows]; mid = [r_[c] for r_ in rows]; right = [r_[c + 1:] for r_ in rows]
+    return left, mid, right, c
+
+def pill_bg(pal, fill, unit='--u', H=13):
+    left, mid, right, c = pill(fill, 'K', H)
+    L, R = png(left, pal), png(right, pal)
+    cw = f'calc(var({unit}) * {c})'; h = f'calc(var({unit}) * {H})'; u = f'var({unit})'
+    line, body = rgba(pal['K']), rgba(pal[fill])
+    lc = '#%02x%02x%02x' % line[:3]; bc = '#%02x%02x%02x' % body[:3]
+    # 가운데는 그림을 늘리지 않고 CSS 줄무늬로 (위·아래 선 한 칸 + 안쪽 채움) → 번지지 않음
+    M = f'linear-gradient({lc} 0 {u}, {bc} {u} calc(100% - {u}), {lc} calc(100% - {u}) 100%)'
+    return (f'border: 0; box-shadow: none; image-rendering: pixelated; height: {h}; line-height: {h}; '
+            f'padding: 0 calc(var({unit}) * {c - 2}); '
+            f'background: {L} left top / {cw} {h} no-repeat, {R} right top / {cw} {h} no-repeat, '
+            f'{M} {cw} top / calc(100% - {cw} * 2) {h} no-repeat;')
+
+# 상단 아이콘 버튼: 위 밝은 줄 + 아래 두꺼운 띠 (첨부 레퍼런스처럼 두께감). 슬라이스 위 3, 아래 5
+SNOW_BTN = ['..KKK..', '.KHHHK.', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KEEEEEK', 'KDDDDDK', 'KDDDDDK', '.KDDDK.', '..KKK..']
+SNOW_BTN_DN = ['..KKK..', '.KCCCK.', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KEEEEEK', '.KDDDK.', '..KKK..']
+SNOW = dict(K='#2a2640', H='#eef9ff', C='#c4e6fb', E='#94cbee', D='#6caedd')          # 눈·얼음 하늘색
+SNOW_ON = dict(K='#2a2640', H='#a8d6f4', C='#94cbee', E='#6caedd', D='#4f93c9')       # 켜진 버튼(기록 창 열림)
+
 # ── 색 ──
 K = '#2a2640'      # 선 (한 가지 색만)
 W = '#f7f9fc'      # 창 바탕 (쿨화이트)
@@ -67,8 +103,9 @@ FR = {
     'start': frame(R7_BTN('O', 'o', 'l'), P, (3, 3, 3, 3)),
     'startDn': frame(R7_DN('O', 'o', 'l'), P, (3, 3, 3, 3)),
     'startOff': frame(R7_BTN('L', 'g', 'L'), dict(P, L='#b9c4cf', g='#c9d2db'), (3, 3, 3, 3)),
-    'hud': frame(R7_SH('W', 'S'), P, (3, 3, 3, 3)),
-    'hudOn': frame(R7('d'), P, (3, 3, 3, 3)),
+    'hud': frame(SNOW_BTN, SNOW, (3, 3, 6, 3), '--u'),
+    'hudDn': frame(SNOW_BTN_DN, SNOW, (3, 3, 6, 3), '--u'),
+    'hudOn': frame(SNOW_BTN_DN, SNOW_ON, (3, 3, 6, 3), '--u'),
     'flat': frame(R7('W'), P, (3, 3, 3, 3)),
     'flatS': frame(SMALL('W'), P, (2, 2, 2, 2)),
     # 캐릭터 위 이름표: 캐릭터보다 튀지 않게 작은 도트(--u)로
@@ -81,6 +118,8 @@ NOTCH = ('polygon(var(--fu) 0, calc(100% - var(--fu)) 0, calc(100% - var(--fu)) 
          '100% calc(100% - var(--fu)), calc(100% - var(--fu)) calc(100% - var(--fu)), calc(100% - var(--fu)) 100%, '
          'var(--fu) 100%, var(--fu) calc(100% - var(--fu)), 0 calc(100% - var(--fu)), 0 var(--fu), var(--fu) var(--fu))')
 
+PILL_TAG = pill_bg(P, 'W')   # 캐릭터 위 이름표: 양옆 반원
+PILL_ME = pill_bg(P, 'O')
 b = 'body.uix'
 css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (직접 고치지 말고 생성기를 고칠 것) */
 /* 꾸미기 창 */
@@ -124,15 +163,17 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 
 /* 게임 중 위쪽 버튼 */
 {b} .hud-btn {{ {FR["hud"]} }}
-{b} .hud-btn:active {{ transform: translateY(var(--fu)); }}
+{b} .hud-btn:active {{ {FR["hudDn"]} }}
+{b} .hud-btn.hud-icon:active, {b} .hud-btn.hud-icon.on {{ padding-top: calc(var(--u) * 2); }} /* 누르면 아이콘도 같이 내려감 */
+{b} .hud-icon.on .pxi-svg .k {{ fill: {K}; }} {b} .hud-icon.on .pxi-svg .w {{ fill: #fff; }}
 {b} .hud-icon.on {{ {FR["hudOn"]} }}
 {b} .hud-name {{ display: none !important; }} /* 왼쪽 위 내 이름: 안 보이게 (나중에 채널 표시 자리) */
 {b} .hud-name-old {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
-{b} .hud-btn.hud-icon {{ width: 42px; height: 42px; }}
+{b} .hud-btn.hud-icon {{ width: 42px; height: 46px; }}
 {b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
 {b} .chat-input {{ height: 42px; padding: 0 8px; }}
 @media (max-width: 520px) {{
-  {b} .hud-btn.hud-icon {{ width: 30px; height: 30px; }} /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
+  {b} .hud-btn.hud-icon {{ width: 30px; height: 33px; }} /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
   {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
   {b} .chat-input {{ height: 36px; padding: 0 6px; }}
 }}
@@ -153,8 +194,8 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chat.open .chat-send {{ {FR["start"]} }}
 
 /* 이름표 · 말풍선 */
-{b} .name-tag {{ {FR["tag"]} padding: 0 2px; font-family: "Galmuri11", sans-serif; font-size: var(--f-small); font-weight: 400; line-height: 1.2; }}
-{b} .name-tag.me {{ {FR["tagMe"]} color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; }}
+{b} .name-tag {{ {PILL_TAG} font-family: "Galmuri11", sans-serif; font-size: var(--f-small); font-weight: 400; }}
+{b} .name-tag.me {{ {PILL_ME} color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; }}
 {b} .bubble {{ {FR["flatS"]} padding: 3px 8px 4px; }}
 /* 말풍선 꼬리: 테두리 아랫선을 한 칸 열고 계단 모양으로 */
 {b} .bubble::before, {b} .bubble::after {{ content: ''; position: absolute; left: 50%; transform: translateX(-50%); margin: 0; border: 0; }}

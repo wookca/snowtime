@@ -1,3 +1,4 @@
+import { placeTag } from './pixelui.js';
 import * as THREE from 'three';
 import { animateBody, pokePress, pokeRelease } from './anim.js';
 import { makeBallMesh } from './snowball.js';
@@ -210,7 +211,7 @@ export class RemotePlayers {
       v.copy(g.root.position).setY(top + 0.15).project(this.camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       g.label.style.display = visible ? '' : 'none';
-      if (visible) g.label.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`;
+      if (visible) placeTag(g.label, (v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h);
     }
     for (const r of this.map.values()) {
       if (r.vx || r.vz) {
@@ -232,7 +233,7 @@ export class RemotePlayers {
       v.copy(r.root.position).setY(top + 0.15 - (top - 0.55) * (r.anim.fall || 0)).project(this.camera);
       const visible = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
       r.label.style.display = visible ? '' : 'none';
-      if (visible) r.label.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`;
+      if (visible) placeTag(r.label, (v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h);
     }
   }
 }

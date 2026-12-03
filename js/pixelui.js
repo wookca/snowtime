@@ -273,3 +273,12 @@ export async function pixelizeSVG(svg, grid = 24) {
 export function pixelizeAll(selector, grid) {
   return Promise.all([...document.querySelectorAll(selector)].map((s) => pixelizeSVG(s, grid).catch(() => {})));
 }
+
+// 이름표를 화면 픽셀 칸에 딱 맞춰 놓기 (반 픽셀에 걸치면 도트 테두리가 번져 보임)
+// x, y = 이름표 아래 가운데가 올 화면 좌표(CSS px)
+export function placeTag(el, x, y) {
+  const dpr = window.devicePixelRatio || 1;
+  const left = Math.round((x - el.offsetWidth / 2) * dpr) / dpr;
+  const top = Math.round((y - el.offsetHeight) * dpr) / dpr;
+  el.style.transform = `translate(${left}px, ${top}px)`;
+}
