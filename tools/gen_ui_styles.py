@@ -72,8 +72,8 @@ FR = {
     'flat': frame(R7('W'), P, (3, 3, 3, 3)),
     'flatS': frame(SMALL('W'), P, (2, 2, 2, 2)),
     # 캐릭터 위 이름표: 캐릭터보다 튀지 않게 작은 도트(--u)로
-    'tag': frame(SMALL('W'), P, (2, 2, 2, 2), '--u'),
-    'tagMe': frame(SMALL('O'), P, (2, 2, 2, 2), '--u'),
+    'tag': frame(R7('W'), P, (3, 3, 3, 3), '--u'),
+    'tagMe': frame(R7('O'), P, (3, 3, 3, 3), '--u'),
     'meItem': frame(SMALL('p'), P, (2, 2, 2, 2)),
 }
 
@@ -131,12 +131,12 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
 {b} .chat-input {{ height: 42px; padding: 0 8px; }}
 @media (max-width: 520px) {{
-  {b} .hud-btn.hud-icon {{ width: 34px; height: 34px; }}
+  {b} .hud-btn.hud-icon {{ width: 30px; height: 30px; --d: var(--fp); }} /* 폰: 아이콘 12칸 = 12px */
   {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
   {b} .chat-input {{ height: 36px; padding: 0 6px; }}
 }}
 {b} .vol-box {{ {FR["flat"]} }}
-@media (max-width: 520px) {{ {b} .hud-name {{ padding: 0 6px; height: 34px; display: block; line-height: calc(34px - var(--fu) * 6); }} }}
+@media (max-width: 520px) {{ {b} .hud-name {{ padding: 0 6px; height: 30px; display: block; line-height: calc(30px - var(--fu) * 6); }} }}
 
 /* 조작 방법 · 채널 창 */
 {b} .guide {{ {FR["panel"]} padding: 8px 10px 4px; }}
@@ -152,7 +152,7 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chat.open .chat-send {{ {FR["start"]} }}
 
 /* 이름표 · 말풍선 */
-{b} .name-tag {{ {FR["tag"]} padding: 0 4px 1px; font-family: "Galmuri11", sans-serif; font-size: var(--f-small); font-weight: 400; line-height: 1.2; }}
+{b} .name-tag {{ {FR["tag"]} padding: 0 2px; font-family: "Galmuri11", sans-serif; font-size: var(--f-small); font-weight: 400; line-height: 1.2; }}
 {b} .name-tag.me {{ {FR["tagMe"]} color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; }}
 {b} .bubble {{ {FR["flatS"]} padding: 3px 8px 4px; }}
 /* 말풍선 꼬리: 테두리 아랫선을 한 칸 열고 계단 모양으로 */
