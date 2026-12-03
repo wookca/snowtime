@@ -22,10 +22,10 @@ def png(rows, pal):
     buf = io.BytesIO(); im.save(buf, 'PNG', optimize=True)
     return 'url(data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode() + ')'
 
-def frame(rows, pal, sl):
-    """sl = (위, 오른쪽, 아래, 왼쪽) 도트 수"""
+def frame(rows, pal, sl, unit='--fu'):
+    """sl = (위, 오른쪽, 아래, 왼쪽) 도트 수, unit = 도트 한 칸 크기 변수"""
     t, r, b, l = sl
-    bw = ' '.join(f'calc(var(--fu) * {n})' for n in sl)
+    bw = ' '.join(f'calc(var({unit}) * {n})' for n in sl)
     return (f'border-style: solid; border-color: transparent; border-width: {bw}; '
             f'border-image: {png(rows, pal)} {t} {r} {b} {l} fill / {bw} / 0 stretch; '
             f'image-rendering: pixelated; background: none; box-shadow: none;')
@@ -71,7 +71,9 @@ FR = {
     'hudOn': frame(R7('d'), P, (3, 3, 3, 3)),
     'flat': frame(R7('W'), P, (3, 3, 3, 3)),
     'flatS': frame(SMALL('W'), P, (2, 2, 2, 2)),
-    'tagMe': frame(SMALL('O'), P, (2, 2, 2, 2)),
+    # 캐릭터 위 이름표: 캐릭터보다 튀지 않게 작은 도트(--u)로
+    'tag': frame(SMALL('W'), P, (2, 2, 2, 2), '--u'),
+    'tagMe': frame(SMALL('O'), P, (2, 2, 2, 2), '--u'),
     'meItem': frame(SMALL('p'), P, (2, 2, 2, 2)),
 }
 
@@ -150,7 +152,7 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chat.open .chat-send {{ {FR["start"]} }}
 
 /* 이름표 · 말풍선 */
-{b} .name-tag {{ {FR["flatS"]} padding: 1px 6px 2px; }}
+{b} .name-tag {{ {FR["tag"]} padding: 0 4px 1px; font-family: "Galmuri11", sans-serif; font-size: var(--f-small); font-weight: 400; line-height: 1.2; }}
 {b} .name-tag.me {{ {FR["tagMe"]} color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; }}
 {b} .bubble {{ {FR["flatS"]} padding: 3px 8px 4px; }}
 /* 말풍선 꼬리: 테두리 아랫선을 한 칸 열고 계단 모양으로 */
