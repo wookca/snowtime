@@ -251,6 +251,20 @@ TAB_OFF = '#cfdae6'   # 고르지 않은 탭: 칸 색(F)보다 한 톤 어둡게
 TOP_LINE = png(round_rows(RR, '.', open_bottom=True)[:RR + 1], dict(K=K))   # 탭 줄 위쪽 테두리 (안은 비움)
 BOTTOM_BOX = png(round_rows(RR, 'F', shade='S', open_top=True)[RR:], dict(K=K, F=F, S='#dde6f0'))  # 칸 아래쪽 (위는 열림, 아래 안쪽 그늘 두 줄)
 TOP_NOTCH = notch_polygon(RR)
+TOP_NOTCH_DEEP = TOP_NOTCH.replace('0 100%', '0 calc(100% + var(--fu) * 3)').replace('100% 100%', '100% calc(100% + var(--fu) * 3)')  # 아래 칸에 걸친 2줄까지 보이게
+# 고르지 않은 탭 칸 (레퍼런스처럼 직각 안쪽 모서리 없이): 왼쪽 3칸 + 가운데 1칸 + 오른쪽 3칸, 가운데 줄 1 + 아래 5줄(2줄은 아래 칸에 걸침)
+TAB_LEFT = {
+    'round': ['KDD', '.KD', '..K', '...', '...'],   # 고른 탭과 만나는 쪽: 아래 모서리 둥글게
+    'join':  ['KDD', 'KDD', 'KKK', '...', '...'],   # 고르지 않은 칸끼리: 이어짐
+    'edge':  ['KDD', 'KDD', 'KDK', 'KK.', 'K..'],   # 줄 맨 끝: 아랫선이 칸 테두리로 둥글게 이어짐
+}
+def tab_cell(lt, rt):
+    L = TAB_LEFT[lt]; R = [r[::-1] for r in TAB_LEFT[rt]]
+    mid_col = ['D', 'D', 'K', '.', '.']
+    rows = ['KDD' + 'D' + 'DDK']   # 가운데(늘어나는) 줄
+    rows += [L[i] + mid_col[i] + R[i] for i in range(5)]
+    return png(rows, dict(K=K, D=TAB_OFF))
+TAB_CELLS = {(l, r): tab_cell(l, r) for l in TAB_LEFT for r in TAB_LEFT}
 b = 'body.uix'
 css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (직접 고치지 말고 생성기를 고칠 것) */
 /* 꾸미기 창 */
@@ -260,22 +274,29 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .select-panel .sub {{ font-family: "Galmuri11", sans-serif; font-size: 14px; margin: 4px 0 14px; color: #607080; }}
 {b} .name-row label, {b} .palette-label {{ color: #607080; }}
 /* 탭: 아이템 칸 윗부분에 붙은 한 줄 (레퍼런스 IMG_4370) — 고른 탭은 칸과 같은 색으로 이어지고, 나머지 탭은 한 톤 어둡게 파인 칸 */
-{b} .slot-tabs {{ position: relative; display: flex; align-items: stretch; gap: 0; padding: 0; margin: 0;
-  background: {TAB_OFF}; box-shadow: inset 0 calc(var(--fu) * -1) 0 0 {K};
-  clip-path: {TOP_NOTCH}; }}
-{b} .slot-tabs::after {{ content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+{b} .slot-tabs {{ position: relative; display: flex; align-items: stretch; gap: 0; padding: 0; margin: 0; background: {F}; box-shadow: none;
+  clip-path: {TOP_NOTCH_DEEP}; z-index: 1; }}
+{b} .slot-tabs::after {{ content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3; pointer-events: none;
   border-style: solid; border-color: transparent; border-width: calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) 0 calc(var(--fu) * {RR});
   border-image: {TOP_LINE} {RR} {RR} 0 {RR} / calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) 0 calc(var(--fu) * {RR}) / 0 stretch; image-rendering: pixelated; }}
-{b} .slot-tab {{ flex: 1 1 0; min-width: 0; margin: 0; border: 0; box-shadow: none; background: {TAB_OFF}; color: #74859a;
-  padding: calc(var(--fu) * 2 + 5px) 4px 6px; border-bottom: var(--fu) solid {K}; }}
-{b} .slot-tab + .slot-tab, {b} .slot-tab + .look-dice {{ border-left: var(--fu) solid {K}; }}
+{b} .slot-tab, {b} .look-dice {{ position: relative; z-index: 2; margin: 0 0 calc(var(--fu) * -2); box-shadow: none; background: none;
+  border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3); image-rendering: pixelated; }}
+{b} .slot-tab {{ flex: 1 1 0; min-width: 0; color: #74859a; padding: calc(var(--fu) * 2 + 5px) 0 2px; }}
 {b} .slot-tab:hover {{ color: {K}; }}
-{b} .slot-tab.active {{ background: {F}; color: {K}; border-bottom-color: transparent; }}
-{b} .look-dice {{ flex: 0 0 auto; width: 44px; height: auto; margin: 0; align-self: stretch; background: {TAB_OFF}; border: 0; border-bottom: var(--fu) solid {K};
-  padding: calc(var(--fu) * 2) 0 0; display: flex; align-items: center; justify-content: center; }}
-{b} .look-dice:hover {{ background: #d3deea; }}
-{b} .look-dice.off {{ cursor: default; }} {b} .look-dice.off:hover {{ background: {TAB_OFF}; }}
+{b} .slot-tab.active {{ color: {K}; }}
+{b} .look-dice {{ flex: 0 0 auto; width: 44px; height: auto; align-self: stretch; padding: calc(var(--fu) * 2) 0 0; display: flex; align-items: center; justify-content: center; }}
+{b} .look-dice.off {{ cursor: default; }}
 {b} .look-dice.off .pxi-svg {{ visibility: hidden; }}
+{b} .tl-join {{ margin-left: calc(var(--fu) * -1); }}   /* 고르지 않은 칸끼리 사이 선 한 줄로 */
+{b} .tl-round.tr-round {{ border-image: {TAB_CELLS[('round', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-round.tr-join {{ border-image: {TAB_CELLS[('round', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-round.tr-edge {{ border-image: {TAB_CELLS[('round', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-join.tr-round {{ border-image: {TAB_CELLS[('join', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-join.tr-join {{ border-image: {TAB_CELLS[('join', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-join.tr-edge {{ border-image: {TAB_CELLS[('join', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-edge.tr-round {{ border-image: {TAB_CELLS[('edge', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-edge.tr-join {{ border-image: {TAB_CELLS[('edge', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-edge.tr-edge {{ border-image: {TAB_CELLS[('edge', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
 {b} .cards {{ border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) calc(var(--fu) * {RR});
   border-image: {BOTTOM_BOX} 0 {RR} {RR} {RR} fill / 0 calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) / 0 stretch; image-rendering: pixelated;
   background: none; box-shadow: none; margin: 0 0 12px; padding: 8px 2px 4px; }}

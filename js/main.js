@@ -569,6 +569,15 @@ function renderCards() {
   document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
   const dice = document.querySelector('.look-dice');
   if (dice) { dice.classList.toggle('off', activeSlot !== 'color'); dice.disabled = activeSlot !== 'color'; } // 칸은 그대로 두고 그림만 숨김 → 탭 폭이 안 흔들림
+  // 탭 줄 칸마다 양 끝 모양 정하기 (css/ui-styles.css): 고른 탭 옆은 둥글게, 고르지 않은 칸끼리는 이어서, 줄 맨 끝은 칸 테두리로 부드럽게
+  const cells = [...document.querySelectorAll('#slotTabs > button')];
+  const off = (c) => c && !c.classList.contains('active');
+  cells.forEach((c, i) => {
+    c.classList.remove('tl-round', 'tl-join', 'tl-edge', 'tr-round', 'tr-join', 'tr-edge');
+    if (!off(c)) return;
+    c.classList.add(i === 0 ? 'tl-edge' : off(cells[i - 1]) ? 'tl-join' : 'tl-round');
+    c.classList.add(i === cells.length - 1 ? 'tr-edge' : off(cells[i + 1]) ? 'tr-join' : 'tr-round');
+  });
   const wrap = $('cards');
   wrap.innerHTML = '';
   wrap.classList.toggle('first', activeSlot === TABS[0].id);
