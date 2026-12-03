@@ -22,8 +22,8 @@ import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, pixelScale } from './config.js';
 import { toonMaterial } from './pixelstyle.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomLook, dressModel, buildItem } from './accessories.js';
-import { BODY_COLORS, EYE_COLORS, paintBird } from './birdcolors.js';
-const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length);
+import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
+const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
 
 // ─────────────────────────────────────────────
 // 설정
@@ -407,7 +407,7 @@ function loadCharacter(ch, variantId) {
   const p = loadBaseCharacter(ch).then(async (base) => {
     const model = base.clone(true); // 지오메트리는 공유
     const look = decodeLook(code);
-    paintBird(model, look.body, look.eye); // 몸·눈 색 (js/birdcolors.js)
+    paintBird(model, look.body, look.eye, look.mouth); // 몸·눈·입 색 (js/birdcolors.js)
     await dressModel(model, look, gltfLoader);
     model.userData.clips = base.userData.clips;
     model.userData.dims = measureBody(model, ch); // 모자까지 포함한 키 (이름표 높이)
@@ -495,7 +495,7 @@ const setLoading = (t) => { $('loadingText').textContent = t; };
 // 꾸미기 선택창: 캐릭터는 눈새 하나, 부위(머리·목·등)마다 악세사리와 색을 고름
 // 고른 꾸미기는 이 브라우저에 저장 (다음에 와도 그대로)
 // ─────────────────────────────────────────────
-const LOOK_KEY = 'snowtimeLook2';
+const LOOK_KEY = 'snowtimeLook2'; // 예전 '몸~눈' 코드도 그대로 읽힘 (입은 기본색)
 function savedLook() { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } }
 state.selectedId = CHARACTERS[0].id;
 state.look = decodeLook(savedLook() || encodeLook(DEFAULT_LOOK));
@@ -526,7 +526,7 @@ function buildLookUI() {
   dice.title = '랜덤 꾸미기';
   dice.setAttribute('aria-label', '랜덤 꾸미기');
   dice.innerHTML = DICE_SVG;
-  dice.addEventListener('click', () => { setLook(randomLook(BODY_COLORS.length, EYE_COLORS.length)); selectChirp(); track('look_random'); });
+  dice.addEventListener('click', () => { setLook(randomLook(BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length)); selectChirp(); track('look_random'); });
   tabs.appendChild(dice);
   renderCards();
 }
@@ -538,8 +538,8 @@ function renderCards() {
   wrap.classList.toggle('first', activeSlot === TABS[0].id);
   wrap.classList.toggle('colors', activeSlot === 'color'); // 맨 왼쪽 탭이 열렸을 때만 왼쪽 위 모서리를 각지게 (탭과 이어짐)
   if (activeSlot === 'color') {
-    // 색 탭: 몸 색, 눈 색 (날개·꼬리는 몸 색보다 반 톤 밝게 자동)
-    for (const [key, label, list] of [['body', '몸', BODY_COLORS], ['eye', '눈', EYE_COLORS]]) {
+    // 색 탭: 몸 · 눈 · 입(부리·발) (날개·꼬리는 몸 색보다 반 톤 밝게 자동)
+    for (const [key, label, list] of [['body', '몸', BODY_COLORS], ['eye', '눈', EYE_COLORS], ['mouth', '입', MOUTH_COLORS]]) {
       const row = document.createElement('div');
       row.className = 'palette';
       const lb = document.createElement('span');

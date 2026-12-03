@@ -170,7 +170,8 @@ html, body {
 .cards {
   display: block;
   border: 2px solid #dbe3eb; border-radius: 12px; background: #f4f7fa;
-  padding: 12px; margin-bottom: 12px; min-height: 0;
+  padding: 12px; margin-bottom: 12px;
+  height: 140px; /* 모든 탭 같은 높이: 아이콘 두 줄(52+8+52) + 여백 */
 }
 .icons { display: grid; grid-template-columns: repeat(var(--cols, 3), 52px); gap: 8px; justify-content: center; }
 .cards.first { border-top-left-radius: 0; } /* 맨 왼쪽 탭이 열렸을 때만 탭과 이어지게 각지게 */
@@ -184,8 +185,7 @@ html, body {
   background: var(--c); border: 2px solid rgba(27, 23, 38, 0.18);
 }
 .chip.selected { border-color: #fff; box-shadow: 0 0 0 2px #f26b1d; }
-.palette + .palette { margin-top: 12px; }
-.cards.colors { display: grid; justify-content: center; } /* 몸·눈 두 줄을 왼쪽 맞춤으로 가운데에 */
+.cards.colors { display: grid; justify-content: center; align-content: space-evenly; } /* 몸·눈·입 세 줄을 같은 높이 칸 안에 고르게 */
 .cards.colors .palette { justify-content: flex-start; }
 .palette-label { width: 22px; font-size: 13px; font-weight: 700; color: #6b7a89; text-align: left; }
 .chip:hover:not(.selected) { transform: scale(1.12); }

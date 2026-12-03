@@ -14,7 +14,7 @@ import { TOON_STEPS } from './pixelstyle.js';
 // build() 대신 그 파일을 불러서 같은 자리(새 모델 좌표)에 붙임
 //
 // 아이템 색은 아이템마다 정해 둔 기본색(def, PALETTE 번호). 눈새 몸·눈 색은 js/birdcolors.js
-// 네트워크·저장용 코드: '몸색~눈색' 다음 부위 순서대로 아이템 id 를 '.' 로 이음 (예: 0~0.beanie.scarf.none)
+// 네트워크·저장용 코드: '몸색~눈색~입색' 다음 부위 순서대로 아이템 id 를 '.' 로 이음 (예: 0~0~0.beanie.scarf.none)
 // ─────────────────────────────────────────────
 
 export const SLOTS = [
@@ -228,23 +228,24 @@ export const findItem = (slot, id) => ITEMS.find((i) => i.slot === slot && i.id 
 export const hasItem = (slot, id) => { const it = findItem(slot, id); return !!(it && (it.build || it.file)); };
 export const defaultColor = (slot, id) => findItem(slot, id)?.def ?? 0;
 
-// 꾸미기(look): { body: 0, eye: 0, head: 'beanie', neck: 'scarf', back: 'none' } — body·eye 는 js/birdcolors.js 색 번호
-export const DEFAULT_LOOK = { body: 0, eye: 0, head: 'beanie', neck: 'scarf', back: 'none' };
+// 꾸미기(look): { body: 0, eye: 0, mouth: 0, head: 'beanie', neck: 'scarf', back: 'none' } — body·eye·mouth 는 js/birdcolors.js 색 번호
+export const DEFAULT_LOOK = { body: 0, eye: 0, mouth: 0, head: 'beanie', neck: 'scarf', back: 'none' };
 const okIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
 export function encodeLook(look) {
   const items = SLOTS.map((s) => (hasItem(s.id, look[s.id]) ? look[s.id] : 'none'));
-  return [`${look.body | 0}~${look.eye | 0}`, ...items].join('.');
+  return [`${look.body | 0}~${look.eye | 0}~${look.mouth | 0}`, ...items].join('.');
 }
-export function decodeLook(code, nBody = 99, nEye = 99) {
+export function decodeLook(code, nBody = 99, nEye = 99, nMouth = 99) {
   const parts = String(code || '').split('.');
-  const [b, e] = String(parts[0] || '').split('~').map(Number);
-  const look = { body: okIdx(b, nBody) ? b : 0, eye: okIdx(e, nEye) ? e : 0 };
+  const [b, e, m] = String(parts[0] || '').split('~').map(Number);
+  const look = { body: okIdx(b, nBody) ? b : 0, eye: okIdx(e, nEye) ? e : 0, mouth: okIdx(m, nMouth) ? m : 0 };
   SLOTS.forEach((s, i) => { const id = parts[i + 1]; look[s.id] = findItem(s.id, id) ? id : 'none'; });
   return look;
 }
-export function randomLook(nBody, nEye) {
-  const look = { body: Math.floor(Math.random() * nBody), eye: Math.floor(Math.random() * nEye) };
+export function randomLook(nBody, nEye, nMouth) {
+  const r = (n) => Math.floor(Math.random() * n);
+  const look = { body: r(nBody), eye: r(nEye), mouth: Math.random() < 0.6 ? 0 : r(nMouth) }; // 입은 기본 주황이 자주
   for (const s of SLOTS) {
     const list = itemsOf(s.id);
     // '없음'이 너무 자주 나오지 않게: 머리·목은 꼭 하나, 등은 '없음'도 나옴
