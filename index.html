@@ -9,8 +9,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
 <title>Snowtime</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%234e8be0%22/%3E%3Cpath d=%22M22 15 L30 17 L22 19 Z%22 fill=%22%23ffa62b%22/%3E%3Ccircle cx=%2218%22 cy=%2212%22 r=%222.4%22 fill=%22%231c1e2e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261204002245">
-<link rel="stylesheet" href="css/ui-styles.css?v=20261204002245">
+<link rel="stylesheet" href="css/style.css?v=20261204003026">
+<link rel="stylesheet" href="css/ui-styles.css?v=20261204003026">
 </head>
 <body>
 <script>
@@ -70,7 +70,7 @@
     <div class="hud-left">
       <!-- 채널 기록: 누가 들어오고 닉네임 바꾸고 나갔는지 -->
       <button id="logBtn" class="hud-btn hud-icon" type="button" aria-label="채널 기록" title="채널 기록">
-        <i class="pxi" data-icon="log"></i>
+        <i class="pxi" data-icon="hud_log"></i>
       </button>
       <div class="hud-name" id="hudName"></div><button class="hud-online hidden" id="online" title="채널 바꾸기"></button></div>
     <div class="hud-right">
@@ -80,14 +80,14 @@
       </button>
       <!-- 효과음 켜기/끄기 -->
       <button id="soundBtn" class="hud-btn hud-icon" type="button" aria-label="소리 끄기" title="소리 끄기">
-        <i class="pxi" data-icon="snd-on:sound snd-off:soundOff"></i>
+        <i class="pxi" data-icon="snd-on:hud_sound snd-off:hud_soundOff"></i>
       </button>
       <button id="guideBtn" class="hud-btn hud-icon" type="button" aria-label="조작 방법" title="조작 방법">
-        <i class="pxi" data-icon="guide"></i>
+        <i class="pxi" data-icon="hud_guide"></i>
       </button>
       <!-- 꾸미기: 옷걸이 -->
       <button id="changeBtn" class="hud-btn hud-icon" type="button" aria-label="꾸미기" title="꾸미기">
-        <i class="pxi" data-icon="hanger"></i>
+        <i class="pxi" data-icon="hud_hanger"></i>
       </button>
     </div>
   </div>
@@ -122,36 +122,36 @@
   "imports": {
     "three": "./lib/three.module.min.js",
     "three/addons/": "./lib/addons/",
-    "./js/abilities.js": "./js/abilities.js?v=20261204002245",
-    "./js/accessories.js": "./js/accessories.js?v=20261204002245",
-    "./js/analytics.js": "./js/analytics.js?v=20261204002245",
-    "./js/anim.js": "./js/anim.js?v=20261204002245",
-    "./js/birdcolors.js": "./js/birdcolors.js?v=20261204002245",
-    "./js/birdspeak.js": "./js/birdspeak.js?v=20261204002245",
-    "./js/campfire.js": "./js/campfire.js?v=20261204002245",
-    "./js/chat.js": "./js/chat.js?v=20261204002245",
-    "./js/config.js": "./js/config.js?v=20261204002245",
-    "./js/footprints.js": "./js/footprints.js?v=20261204002245",
-    "./js/imprints.js": "./js/imprints.js?v=20261204002245",
-    "./js/joinlog.js": "./js/joinlog.js?v=20261204002245",
-    "./js/main.js": "./js/main.js?v=20261204002245",
-    "./js/net.js": "./js/net.js?v=20261204002245",
-    "./js/outline.js": "./js/outline.js?v=20261204002245",
-    "./js/parts.js": "./js/parts.js?v=20261204002245",
-    "./js/pilelogic.js": "./js/pilelogic.js?v=20261204002245",
-    "./js/pixelstyle.js": "./js/pixelstyle.js?v=20261204002245",
-    "./js/pixelui.js": "./js/pixelui.js?v=20261204002245",
-    "./js/remote.js": "./js/remote.js?v=20261204002245",
-    "./js/settings.js": "./js/settings.js?v=20261204002245",
-    "./js/snowball.js": "./js/snowball.js?v=20261204002245",
-    "./js/snowman.js": "./js/snowman.js?v=20261204002245",
-    "./js/snowpiles.js": "./js/snowpiles.js?v=20261204002245",
-    "./js/sound.js": "./js/sound.js?v=20261204002245",
-    "./js/trees.js": "./js/trees.js?v=20261204002245",
-    "./js/whiteout.js": "./js/whiteout.js?v=20261204002245"
+    "./js/abilities.js": "./js/abilities.js?v=20261204003026",
+    "./js/accessories.js": "./js/accessories.js?v=20261204003026",
+    "./js/analytics.js": "./js/analytics.js?v=20261204003026",
+    "./js/anim.js": "./js/anim.js?v=20261204003026",
+    "./js/birdcolors.js": "./js/birdcolors.js?v=20261204003026",
+    "./js/birdspeak.js": "./js/birdspeak.js?v=20261204003026",
+    "./js/campfire.js": "./js/campfire.js?v=20261204003026",
+    "./js/chat.js": "./js/chat.js?v=20261204003026",
+    "./js/config.js": "./js/config.js?v=20261204003026",
+    "./js/footprints.js": "./js/footprints.js?v=20261204003026",
+    "./js/imprints.js": "./js/imprints.js?v=20261204003026",
+    "./js/joinlog.js": "./js/joinlog.js?v=20261204003026",
+    "./js/main.js": "./js/main.js?v=20261204003026",
+    "./js/net.js": "./js/net.js?v=20261204003026",
+    "./js/outline.js": "./js/outline.js?v=20261204003026",
+    "./js/parts.js": "./js/parts.js?v=20261204003026",
+    "./js/pilelogic.js": "./js/pilelogic.js?v=20261204003026",
+    "./js/pixelstyle.js": "./js/pixelstyle.js?v=20261204003026",
+    "./js/pixelui.js": "./js/pixelui.js?v=20261204003026",
+    "./js/remote.js": "./js/remote.js?v=20261204003026",
+    "./js/settings.js": "./js/settings.js?v=20261204003026",
+    "./js/snowball.js": "./js/snowball.js?v=20261204003026",
+    "./js/snowman.js": "./js/snowman.js?v=20261204003026",
+    "./js/snowpiles.js": "./js/snowpiles.js?v=20261204003026",
+    "./js/sound.js": "./js/sound.js?v=20261204003026",
+    "./js/trees.js": "./js/trees.js?v=20261204003026",
+    "./js/whiteout.js": "./js/whiteout.js?v=20261204003026"
   }
 }
   </script>
-  <script type="module" src="js/main.js?v=20261204002245"></script>
+  <script type="module" src="js/main.js?v=20261204003026"></script>
 </body>
 </html>

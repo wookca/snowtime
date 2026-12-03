@@ -92,6 +92,52 @@ SNOW_BTN_DN = ['...KKK...',   # 눌림: 윗면이 내려와 띠가 얇아짐
 SNOW = dict(K='#2a2640', H='#f2faff', C='#c2e5fb', E='#80bbe9', D='#62a0d9')          # 눈·얼음 하늘색
 SNOW_ON = dict(K='#2a2640', H='#b5dcf6', C='#94cbee', E='#5f9fd8', D='#4a88c4')       # 켜진 버튼(기록 창 열림)
 
+
+# ─────────────────────────────────────────────
+# 상단 아이콘 버튼: 레퍼런스(IMG_4369) 버튼을 도트 단위로 그대로 옮김 (24×24칸 + 바깥 흰 줄 + 그림자)
+#   모서리: 위·아래 각 줄의 안쪽 들여쓰기 4,2,1,1,0 칸
+#   윗면 하늘색, 위쪽 안쪽 흰 줄 + 왼쪽 위 반짝 점, 아래 4줄은 진한 하늘색 띠(양 끝이 둥글게 올라감)
+# ─────────────────────────────────────────────
+def ref_button(pal, shadow=True):
+    N = 24
+    inset = [4, 2, 1, 1] + [0] * (N - 8) + [1, 1, 2, 4]
+    inside = lambda x, y: 0 <= y < N and inset[y] <= x < N - inset[y]
+    def body(x, y):  # 안쪽 색 (테두리 제외), 레퍼런스에서 읽은 그대로
+        if y == 1: return 'H'
+        if y == 2 and (x in (2, 3, 4) or x in (20, 21)): return 'H'
+        if y == 3 and x == 3: return 'H'
+        if y == 4 and x in (1, 22): return 'H'
+        if y == 16 and x in (1, 22): return 'E'
+        if y == 17 and x in (1, 22): return 'D'
+        if y == 18: return 'D' if x in (1, 22) else 'E' if x in (2, 3, 20, 21) else 'C'
+        if y == 19: return 'D' if x <= 3 or x >= 20 else 'E'
+        if y >= 20: return 'D'
+        return 'C'
+    W_, H_ = N + 3, N + 3                       # 바깥 흰 줄 1칸 + 그림자 (오른쪽 1, 아래 2)
+    grid = [['.'] * W_ for _ in range(H_)]
+    O = 1                                       # 버튼 시작 위치 (바깥 흰 줄 자리)
+    if shadow:
+        for y in range(N):
+            for x in range(N):
+                if inside(x, y): grid[y + O + 2][x + O + 1] = 'S'
+    for y in range(-1, N + 1):
+        for x in range(-1, N + 1):
+            if inside(x, y): continue
+            if any(inside(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                if grid[y + O][x + O] == '.': grid[y + O][x + O] = 'W'
+    for y in range(N):
+        for x in range(N):
+            if not inside(x, y): continue
+            edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            grid[y + O][x + O] = 'K' if edge else body(x, y)
+    return png([''.join(r) for r in grid], pal)
+
+REF = dict(K='#2a2640', W='#ffffff', H='#eaf6ff', C='#b9e1f9', E='#86bdeb', D='#6496d6', S=('#2a2640', 0.16))
+REF_ON = dict(REF, H='#b9e1f9', C='#93c8f0', E='#6aa2dd', D='#4f7fc4')
+HUD_IMG = ref_button(REF)
+HUD_IMG_DN = ref_button(REF, shadow=False)
+HUD_IMG_ON = ref_button(REF_ON)
+
 # ── 색 ──
 K = '#2a2640'      # 선 (한 가지 색만)
 W = '#f7f9fc'      # 창 바탕 (쿨화이트)
@@ -189,17 +235,16 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 
 /* 게임 중 위쪽 버튼 */
 {b} .hud-btn {{ {FR["hud"]} }}
-{b} .hud-btn:active {{ {FR["hudDn"]} }}
-{b} .hud-btn.hud-icon:active, {b} .hud-btn.hud-icon.on {{ padding-top: calc(var(--u) * 3); }} /* 누르면 아이콘도 같이 내려감 */
+{b} .hud-btn.hud-icon {{ border: 0; box-shadow: none; image-rendering: pixelated; width: calc(var(--u) * 27); height: calc(var(--u) * 27);
+  background: {HUD_IMG} 0 0 / 100% 100% no-repeat; padding: 0 var(--u) calc(var(--u) * 6) 0; align-items: center; justify-content: center; }}
+{b} .hud-btn.hud-icon:active {{ background-image: {HUD_IMG_DN}; transform: translate(var(--u), calc(var(--u) * 2)); }}
+{b} .hud-btn.hud-icon.on {{ background-image: {HUD_IMG_ON}; }}
 {b} .hud-icon.on .pxi-svg .k {{ fill: {K}; }} {b} .hud-icon.on .pxi-svg .w {{ fill: #fff; }}
-{b} .hud-icon.on {{ {FR["hudOn"]} }}
 {b} .hud-name {{ display: none !important; }} /* 왼쪽 위 내 이름: 안 보이게 (나중에 채널 표시 자리) */
 {b} .hud-name-old {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
-{b} .hud-btn.hud-icon {{ width: 42px; height: 48px; }}
 {b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
 {b} .chat-input {{ height: 42px; padding: 0 8px; }}
 @media (max-width: 520px) {{
-  {b} .hud-btn.hud-icon {{ width: 30px; height: 34px; }} /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
   {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
   {b} .chat-input {{ height: 36px; padding: 0 6px; }}
 }}

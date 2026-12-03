@@ -185,6 +185,57 @@ const ICONS = {
     'KK......KK',
   ],
 };
+// ── 상단 버튼용 아이콘: 레퍼런스처럼 '흰 속 + 진한 테두리' ──
+// 스피커는 레퍼런스 그림을 그대로, 나머지는 기존 아이콘의 선(K)을 흰색으로 바꾸고 바깥에 진한 테두리를 두름
+ICONS.hud_sound = [
+  '.....K.....',
+  '....KWK.K..',
+  '.KKKWWKKWK.',
+  'KWWWWWKKKWK',
+  'KWWWWWKWKWK',
+  'KWWWWWKWKWK',
+  'KWWWWWKKKWK',
+  '.KKKWWKKWK.',
+  '....KWK.K..',
+  '.....K.....',
+];
+ICONS.hud_soundOff = [
+  '.....K.....',
+  '....KWK....',
+  '.KKKWWK....',
+  'KWWWWWK.A.A',
+  'KWWWWWK..A.',
+  'KWWWWWK.A.A',
+  'KWWWWWK....',
+  '.KKKWWK....',
+  '....KWK....',
+  '.....K.....',
+];
+function outlineIcon(rows) {
+  const h = rows.length, w = rows[0].length;
+  const on = (x, y) => y >= 0 && y < h && x >= 0 && x < w && rows[y][x] === 'K';
+  const out = [];
+  for (let y = -1; y <= h; y++) {
+    let r = '';
+    for (let x = -1; x <= w; x++) {
+      if (on(x, y)) { r += 'W'; continue; }
+      let near = false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (on(x + dx, y + dy)) near = true;
+      r += near ? 'K' : '.';
+    }
+    out.push(r);
+  }
+  // 빈 줄·칸 잘라내기
+  const used = (r) => /[^.]/.test(r);
+  let top = 0, bot = out.length - 1; while (!used(out[top])) top++; while (!used(out[bot])) bot--;
+  let rows2 = out.slice(top, bot + 1), l = 0, rr = rows2[0].length - 1;
+  while (rows2.every((r) => r[l] === '.')) l++; while (rows2.every((r) => r[rr] === '.')) rr--;
+  return rows2.map((r) => r.slice(l, rr + 1));
+}
+ICONS.hud_guide = outlineIcon(ICONS.guide);
+ICONS.hud_hanger = outlineIcon(ICONS.hanger);
+ICONS.hud_log = ICONS.log.filter((r) => /[^.]/.test(r)).map((r) => r.slice(1, -1));
+
 // 배경음악 끄기: 음표를 회색으로 + 주황 사선
 ICONS.bgmOff = ICONS.bgm.map((row, y) => [...row].map((c, x) => (x === 11 - y || x === 12 - y ? 'A' : c === 'K' ? 'G' : c)).join(''));
 
