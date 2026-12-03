@@ -45,6 +45,11 @@ SMALL = lambda c: ['.KKK.', f'K{c*3}K', f'K{c*3}K', f'K{c*3}K', '.KKK.']        
 SMALL_SH = lambda c, s: ['.KKK.', f'K{c*3}K', f'K{c*3}K', f'K{s*3}K', '.KKK.']   # 아래 그림자 한 줄
 BTN = lambda c, h, s: ['.KKK.', f'K{h*3}K', f'K{c*3}K', f'K{s*3}K', f'K{s*3}K', '.KKK.']   # 위 2, 아래 3 (입체 버튼)
 BTN_DN = lambda c, h, s: ['.KKK.', f'K{s*3}K', f'K{c*3}K', f'K{c*3}K', f'K{s*3}K', '.KKK.']
+# 둥근 모서리 2계단(꾸미기 창과 같은 모양) — 버튼·입력칸용
+R7 = lambda c: ['..KKK..', f'.K{c*3}K.', f'K{c*5}K', f'K{c*5}K', f'K{c*5}K', f'.K{c*3}K.', '..KKK..']
+R7_SH = lambda c, s: ['..KKK..', f'.K{c*3}K.', f'K{c*5}K', f'K{c*5}K', f'K{s*5}K', f'.K{s*3}K.', '..KKK..']
+R7_BTN = lambda c, h, s: ['..KKK..', f'.K{h*3}K.', f'K{c*5}K', f'K{c*5}K', f'K{s*5}K', f'.K{s*3}K.', '..KKK..']
+R7_DN = lambda c, h, s: ['..KKK..', f'.K{s*3}K.', f'K{c*5}K', f'K{c*5}K', f'K{c*5}K', f'.K{s*3}K.', '..KKK..']
 
 P = dict(K=K, W=W, F=F, H=WH, S=S, w=WH, O=ORG, o=ORG_HI, l=ORG_LO, p='#ffe9d4', q='#ffd6b0', L='#c6d1dc', g='#e3e9ef', d=K)
 ITEM_LINE = dict(P, K='#c6d1dc')     # 아이템 칸은 연한 선 (고른 것만 진한 선)
@@ -55,16 +60,17 @@ FR = {
     'item': frame(SMALL_SH('w', 'g'), ITEM_LINE, (2, 2, 2, 2)),
     'sel': frame(SMALL_SH('p', 'q'), P, (2, 2, 2, 2)),
     'lock': frame(SMALL('g'), ITEM_LINE, (2, 2, 2, 2)),
-    'input': frame(SMALL('w'), P, (2, 2, 2, 2)),
-    'inputOn': frame(SMALL('w'), dict(P, K=ORG), (2, 2, 2, 2)),
-    'btn': frame(BTN('W', 'w', 'S'), P, (2, 2, 3, 2)),
-    'btnDn': frame(BTN_DN('W', 'w', 'S'), P, (2, 2, 3, 2)),
-    'start': frame(BTN('O', 'o', 'l'), P, (2, 2, 3, 2)),
-    'startDn': frame(BTN_DN('O', 'o', 'l'), P, (2, 2, 3, 2)),
-    'startOff': frame(BTN('L', 'g', 'L'), dict(P, L='#b9c4cf', g='#c9d2db'), (2, 2, 3, 2)),
-    'hud': frame(SMALL_SH('W', 'S'), P, (2, 2, 2, 2)),
-    'hudOn': frame(SMALL('d'), P, (2, 2, 2, 2)),
-    'flat': frame(SMALL('W'), P, (2, 2, 2, 2)),
+    'input': frame(R7('w'), P, (3, 3, 3, 3)),
+    'inputOn': frame(R7('w'), dict(P, K=ORG), (3, 3, 3, 3)),
+    'btn': frame(R7_BTN('W', 'w', 'S'), P, (3, 3, 3, 3)),
+    'btnDn': frame(R7_DN('W', 'w', 'S'), P, (3, 3, 3, 3)),
+    'start': frame(R7_BTN('O', 'o', 'l'), P, (3, 3, 3, 3)),
+    'startDn': frame(R7_DN('O', 'o', 'l'), P, (3, 3, 3, 3)),
+    'startOff': frame(R7_BTN('L', 'g', 'L'), dict(P, L='#b9c4cf', g='#c9d2db'), (3, 3, 3, 3)),
+    'hud': frame(R7_SH('W', 'S'), P, (3, 3, 3, 3)),
+    'hudOn': frame(R7('d'), P, (3, 3, 3, 3)),
+    'flat': frame(R7('W'), P, (3, 3, 3, 3)),
+    'flatS': frame(SMALL('W'), P, (2, 2, 2, 2)),
     'tagMe': frame(SMALL('O'), P, (2, 2, 2, 2)),
     'meItem': frame(SMALL('p'), P, (2, 2, 2, 2)),
 }
@@ -97,11 +103,11 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chip.selected {{ box-shadow: inset 0 0 0 var(--fu) {K}, inset 0 0 0 calc(var(--fu) * 2) #fff; }}
 {b} .palette {{ gap: 7px; }}
 {b} .name-row {{ gap: 8px; }}
-{b} .name-row input {{ {FR["input"]} margin: 0; padding: 8px 10px; outline: none; }}
+{b} .name-row input {{ {FR["input"]} margin: 0; padding: 5px 8px; outline: none; }}
 {b} .name-row input:focus {{ {FR["inputOn"]} }}
-{b} .dice-btn {{ {FR["btn"]} margin: 0; width: 46px; height: auto; align-self: stretch; padding: 0; }}
+{b} .dice-btn {{ {FR["btn"]} margin: 0; width: 48px; height: auto; align-self: stretch; padding: 0; }}
 {b} .dice-btn:active {{ {FR["btnDn"]} transform: none; }}
-{b} .start-btn {{ {FR["start"]} margin: 4px 0 0; width: 100%; padding: 10px; color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; transform: none; }}
+{b} .start-btn {{ {FR["start"]} margin: 4px 0 0; width: 100%; padding: 8px; color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; transform: none; }}
 {b} .start-btn:active:not(:disabled) {{ {FR["startDn"]} transform: none; }}
 {b} .start-btn:disabled {{ {FR["startOff"]} text-shadow: none; }}
 @media (max-width: 520px) {{
@@ -118,15 +124,23 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .hud-btn {{ {FR["hud"]} }}
 {b} .hud-btn:active {{ transform: translateY(var(--fu)); }}
 {b} .hud-icon.on {{ {FR["hudOn"]} }}
-{b} .hud-name {{ {FR["flat"]} padding: 6px 10px; }}
+{b} .hud-name {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
+{b} .hud-btn.hud-icon {{ width: 42px; height: 42px; }}
+{b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
+{b} .chat-input {{ height: 42px; padding: 0 8px; }}
+@media (max-width: 520px) {{
+  {b} .hud-btn.hud-icon {{ width: 34px; height: 34px; }}
+  {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
+  {b} .chat-input {{ height: 36px; padding: 0 6px; }}
+}}
 {b} .vol-box {{ {FR["flat"]} }}
-@media (max-width: 520px) {{ {b} .hud-name {{ padding: 5px 8px; }} }}
+@media (max-width: 520px) {{ {b} .hud-name {{ padding: 0 6px; height: 34px; display: block; line-height: calc(34px - var(--fu) * 6); }} }}
 
 /* 조작 방법 · 채널 창 */
 {b} .guide {{ {FR["panel"]} padding: 8px 10px 4px; }}
 {b} .channel-box {{ {FR["panel"]} }}
 {b} .ch-item {{ {FR["item"]} margin: 4px 0; }}
-{b} .ch-item:hover {{ {FR["flat"]} }}
+{b} .ch-item:hover {{ {FR["flatS"]} }}
 {b} .ch-item.me {{ {FR["meItem"]} }}
 
 /* 채팅 */
@@ -136,9 +150,9 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chat.open .chat-send {{ {FR["start"]} }}
 
 /* 이름표 · 말풍선 */
-{b} .name-tag {{ {FR["flat"]} padding: 1px 6px 2px; }}
+{b} .name-tag {{ {FR["flatS"]} padding: 1px 6px 2px; }}
 {b} .name-tag.me {{ {FR["tagMe"]} color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; }}
-{b} .bubble {{ {FR["flat"]} padding: 3px 8px 4px; }}
+{b} .bubble {{ {FR["flatS"]} padding: 3px 8px 4px; }}
 /* 말풍선 꼬리: 테두리 아랫선을 한 칸 열고 계단 모양으로 */
 {b} .bubble::before, {b} .bubble::after {{ content: ''; position: absolute; left: 50%; transform: translateX(-50%); margin: 0; border: 0; }}
 {b} .bubble::before {{ top: calc(100% + var(--fu) * 2); width: calc(var(--fu) * 4); height: calc(var(--fu) * 2); background: {K};
