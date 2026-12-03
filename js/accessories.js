@@ -229,7 +229,27 @@ export const hasItem = (slot, id) => { const it = findItem(slot, id); return !!(
 export const defaultColor = (slot, id) => findItem(slot, id)?.def ?? 0;
 
 // 꾸미기(look): { body: 0, eye: 0, mouth: 0, head: 'beanie', neck: 'scarf', back: 'none' } — body·eye·mouth 는 js/birdcolors.js 색 번호
-export const DEFAULT_LOOK = { body: 0, eye: 0, mouth: 0, head: 'beanie', neck: 'scarf', back: 'none' };
+export const DEFAULT_LOOK = { body: 0, eye: 0, mouth: 0, head: 'none', neck: 'none', back: 'none' }; // 처음엔 악세사리 없음
+
+// ── 잠금: 처음 온 사람은 색만 고를 수 있고, 악세사리는 보상 등으로 하나씩 열림 ──
+// 여는 조건은 아이템마다 unlock 에 적을 예정 (지금은 비어 있음 → '아직 잠겨 있어요')
+// 열린 목록은 이 브라우저에 저장 (서버가 생기면 서버로 옮김)
+const UNLOCK_KEY = 'snowtimeUnlocked';
+let unlocked = new Set();
+try { unlocked = new Set(JSON.parse(localStorage.getItem(UNLOCK_KEY) || '[]')); } catch {}
+const ukey = (slot, id) => `${slot}:${id}`;
+export function isUnlocked(slot, id) { return id === 'none' || unlocked.has('*') || unlocked.has(ukey(slot, id)); }
+export function unlockItem(slot, id) {
+  unlocked.add(slot === '*' ? '*' : ukey(slot, id));
+  try { localStorage.setItem(UNLOCK_KEY, JSON.stringify([...unlocked])); } catch {}
+}
+export function lockAll() { unlocked = new Set(); try { localStorage.removeItem(UNLOCK_KEY); } catch {} }
+// 내 꾸미기에서 잠긴 아이템은 '없음'으로 (다른 사람 코드는 그대로 보여줌)
+export function onlyUnlocked(look) {
+  const out = { ...look };
+  for (const s of SLOTS) if (!isUnlocked(s.id, out[s.id])) out[s.id] = 'none';
+  return out;
+}
 const okIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
 export function encodeLook(look) {
@@ -243,16 +263,10 @@ export function decodeLook(code, nBody = 99, nEye = 99, nMouth = 99) {
   SLOTS.forEach((s, i) => { const id = parts[i + 1]; look[s.id] = findItem(s.id, id) ? id : 'none'; });
   return look;
 }
-export function randomLook(nBody, nEye, nMouth) {
+// 랜덤은 색(몸·눈·입)만 바꿈. 악세사리는 그대로
+export function randomColors(look, nBody, nEye, nMouth) {
   const r = (n) => Math.floor(Math.random() * n);
-  const look = { body: r(nBody), eye: r(nEye), mouth: Math.random() < 0.6 ? 0 : r(nMouth) }; // 입은 기본 주황이 자주
-  for (const s of SLOTS) {
-    const list = itemsOf(s.id);
-    // '없음'이 너무 자주 나오지 않게: 머리·목은 꼭 하나, 등은 '없음'도 나옴
-    const pool = s.id === 'back' ? list : list.filter((i) => i.build);
-    look[s.id] = pool[Math.floor(Math.random() * pool.length)].id;
-  }
-  return look;
+  return { ...look, body: r(nBody), eye: r(nEye), mouth: Math.random() < 0.6 ? 0 : r(nMouth) }; // 입은 기본 주황이 자주
 }
 
 // 악세사리 하나 만들기 (부위 번호를 따로 줘서 몸과의 경계에 외곽선이 생기게)

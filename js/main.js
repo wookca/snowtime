@@ -21,7 +21,7 @@ import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, pixelScale } from './config.js';
 import { toonMaterial } from './pixelstyle.js';
-import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomLook, dressModel, buildItem } from './accessories.js';
+import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
 import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
 const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
 
@@ -498,7 +498,16 @@ const setLoading = (t) => { $('loadingText').textContent = t; };
 const LOOK_KEY = 'snowtimeLook2'; // 예전 '몸~눈' 코드도 그대로 읽힘 (입은 기본색)
 function savedLook() { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } }
 state.selectedId = CHARACTERS[0].id;
-state.look = decodeLook(savedLook() || encodeLook(DEFAULT_LOOK));
+// 테스트용: 주소 뒤에 ?unlock=all 을 붙이면 악세사리 전부 열림 (?unlock=none 은 다시 잠금)
+{
+  const u = new URLSearchParams(location.search).get('unlock');
+  if (u === 'all') unlockItem('*');
+  else if (u === 'none') lockAll();
+}
+// 처음 온 사람: 악세사리 없이, 몸·눈·입 색은 랜덤 / 다시 온 사람: 저장된 꾸미기 (잠긴 아이템은 빼고)
+const randomColorsOf = (look) => randomColors(look, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
+state.look = savedLook() ? onlyUnlocked(decodeLook(savedLook())) : randomColorsOf(DEFAULT_LOOK);
+try { localStorage.setItem(LOOK_KEY, encodeLook(state.look)); } catch {}
 state.variant = encodeLook(state.look);
 // 탭: 색(몸·눈) + 악세사리 부위들
 const TABS = [{ id: 'color', name: '색' }, ...SLOTS];
@@ -506,6 +515,22 @@ let activeSlot = TABS[0].id;
 const thumbs = new Map(); // 'slot:id:색' → 카드 그림 (dataURL)
 
 const NONE_SVG = `<svg class="none-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 L18 6"/></svg>`;
+const LOCK_SVG = `<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5 V8 a3.5 3.5 0 0 1 7 0 V10.5"/></svg>`;
+// 잠긴 아이템을 누르면 카드 위에 짧게 안내 (여는 조건은 js/accessories.js 의 unlock)
+let lookHintTimer = 0;
+function showLookHint(card, text) {
+  let h = $('lookHint');
+  if (!h) { h = document.createElement('div'); h.id = 'lookHint'; h.className = 'look-hint'; document.querySelector('.select-panel').appendChild(h); }
+  h.textContent = text;
+  const pr = h.parentElement.getBoundingClientRect(), cr = card.getBoundingClientRect();
+  h.style.left = `${cr.left + cr.width / 2 - pr.left}px`;
+  h.style.top = `${cr.top - pr.top - 6}px`;
+  h.classList.add('show');
+  card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  playChirp({ ouch: true, volume: 0.35 });
+  clearTimeout(lookHintTimer);
+  lookHintTimer = setTimeout(() => h.classList.remove('show'), 1400);
+}
 const DICE_SVG = `<svg class="dice-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="15" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/></svg>`;
 
 function buildLookUI() {
@@ -520,19 +545,22 @@ function buildLookUI() {
     b.addEventListener('click', () => { activeSlot = slot.id; renderCards(); playChirp({ combo: 0, volume: 0.5 }); });
     tabs.appendChild(b);
   }
+  // 주사위: 색만 랜덤. 색 탭이 열려 있을 때만 탭 줄 오른쪽 끝에 보임
   const dice = document.createElement('button');
   dice.type = 'button';
   dice.className = 'look-dice';
-  dice.title = '랜덤 꾸미기';
-  dice.setAttribute('aria-label', '랜덤 꾸미기');
+  dice.title = '랜덤 색';
+  dice.setAttribute('aria-label', '랜덤 색');
   dice.innerHTML = DICE_SVG;
-  dice.addEventListener('click', () => { setLook(randomLook(BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length)); selectChirp(); track('look_random'); });
+  dice.addEventListener('click', () => { setLook(randomColorsOf(state.look)); selectChirp(); track('look_random'); });
   tabs.appendChild(dice);
   renderCards();
 }
 
 function renderCards() {
   document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
+  const dice = document.querySelector('.look-dice');
+  if (dice) dice.style.visibility = activeSlot === 'color' ? 'visible' : 'hidden'; // 자리는 그대로 두고 숨김 → 탭 폭이 안 흔들림
   const wrap = $('cards');
   wrap.innerHTML = '';
   wrap.classList.toggle('first', activeSlot === TABS[0].id);
@@ -576,9 +604,12 @@ function renderCards() {
     b.dataset.id = it.id;
     b.setAttribute('aria-label', it.name); // 이름은 화면에 안 보이고 읽어주기용
     const has = !!(it.build || it.file);
+    const locked = !isUnlocked(it.slot, it.id);
+    if (locked) b.classList.add('locked');
     const img = has ? thumbOf(it.slot, it.id, it.def) : null;
-    b.innerHTML = `<div class="thumb">${has ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}</div>`;
+    b.innerHTML = `<div class="thumb">${has ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}${locked ? LOCK_SVG : ''}</div>`;
     b.addEventListener('click', () => {
+      if (locked) { showLookHint(b, it.unlock || '아직 잠겨 있어요'); return; }
       if (state.look[activeSlot] === it.id) return;
       setLook({ ...state.look, [activeSlot]: it.id });
       selectChirp();
@@ -1992,7 +2023,8 @@ async function init() {
   if (state.online) { if (selOnServer) joinEarly(); else peekOnline(); } // 고르는 동안 미리 접속 (새 서버: 남에게 하얗게 보임, 옛 서버: 안 보임)
 
   // 디버그/테스트용
-  window.__game = { state, player, camera, CHARACTERS, snowballs, remotes, get net() { return net; } };
+  window.__game = { state, player, camera, CHARACTERS, snowballs, remotes, get net() { return net; },
+    unlock: (slot, id) => { unlockItem(slot, id); renderCards(); }, unlockAll: () => { unlockItem('*'); renderCards(); }, lockAll: () => { lockAll(); renderCards(); } };
 }
 init();
 
@@ -2016,8 +2048,8 @@ function moveLookSelection(dir, e) {
     selectChirp();
     return true;
   }
-  const list = itemsOf(activeSlot);
-  const i = list.findIndex((x) => x.id === state.look[activeSlot]);
+  const list = itemsOf(activeSlot).filter((x) => isUnlocked(x.slot, x.id)); // 열린 것만
+  const i = Math.max(0, list.findIndex((x) => x.id === state.look[activeSlot]));
   const next = list[(i + step + list.length) % list.length];
   setLook({ ...state.look, [activeSlot]: next.id });
   selectChirp();

@@ -157,8 +157,9 @@ html, body {
 }
 .slot-tab:hover { color: #4a5868; }
 .slot-tab.active { background: #f4f7fa; border-color: #dbe3eb; color: #1f2a36; padding-bottom: 9px; }
+.select-panel { position: relative; } /* 잠김 안내 말풍선 기준 */
 .look-dice {
-  margin-left: auto; align-self: center; width: 34px; height: 30px; margin-bottom: 4px;
+  margin-left: auto; align-self: center; width: 34px; height: 30px; margin-bottom: 4px; /* 색 탭일 때만 탭 줄 오른쪽 끝 */
   display: flex; align-items: center; justify-content: center;
   border: 0; border-radius: 8px; background: transparent; cursor: pointer;
 }
@@ -174,7 +175,21 @@ html, body {
   height: 140px; /* 모든 탭 같은 높이: 아이콘 두 줄(52+8+52) + 여백 */
 }
 .icons { display: grid; grid-template-columns: repeat(var(--cols, 3), 52px); gap: 8px; justify-content: center; }
-.cards.first { border-top-left-radius: 0; } /* 맨 왼쪽 탭이 열렸을 때만 탭과 이어지게 각지게 */
+.cards.first { border-top-left-radius: 0; }
+/* 잠긴 아이템: 어두운 실루엣 + 자물쇠 */
+.card.locked { background: #eef2f6; cursor: not-allowed; }
+.card.locked .art { filter: brightness(0) opacity(0.22); }
+.card.locked:hover { transform: none; }
+.lock-icon { position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; fill: #8796a5; stroke: #8796a5; stroke-width: 2; }
+.lock-icon path { fill: none; }
+.card.shake { animation: lock-shake 0.3s; }
+@keyframes lock-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.look-hint {
+  position: absolute; transform: translate(-50%, -100%); z-index: 5; pointer-events: none;
+  background: #1f2a36; color: #fff; font-size: 12px; padding: 5px 9px; border-radius: 8px; white-space: nowrap;
+  opacity: 0; transition: opacity 0.15s;
+}
+.look-hint.show { opacity: 1; } /* 맨 왼쪽 탭이 열렸을 때만 탭과 이어지게 각지게 */
 .card { width: 52px; height: 52px; padding: 3px; border-radius: 10px; background: #fff; flex: none; }
 /* 색 고르기: 아이콘 아래 한 줄 */
 .palette {
