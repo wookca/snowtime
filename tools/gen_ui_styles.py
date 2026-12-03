@@ -56,7 +56,7 @@ def pill_bg(pal, fill, unit='--u', H=16):  # 높이 16칸: 글씨 위아래 여�
     # 가운데는 그림을 늘리지 않고 CSS 줄무늬로 (위·아래 선 한 칸 + 안쪽 채움) → 번지지 않음
     M = f'linear-gradient({lc} 0 {u}, {bc} {u} calc(100% - {u}), {lc} calc(100% - {u}) 100%)'
     return (f'border: 0; box-shadow: none; image-rendering: pixelated; height: {h}; line-height: {h}; '
-            f'padding: 0 calc(var({unit}) * {c - 3}); '
+            f'padding: 0 calc(var({unit}) * {c}); '   # 양옆 여백: 반원 폭만큼
             f'background: {L} left top / {cw} {h} no-repeat, {R} right top / {cw} {h} no-repeat, '
             f'{M} calc({cw} - {u}) top / calc(100% - {cw} * 2 + {u} * 2) {h} no-repeat; box-sizing: border-box; text-align: center;')
 

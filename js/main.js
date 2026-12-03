@@ -1820,7 +1820,7 @@ function updateMyLabel() {
   labelPos.copy(player.position).setY(myTop() + 0.45 - (myTop() - 0.55) * (state.fall || 0)).project(camera);
   const visible = labelPos.z < 1 && Math.abs(labelPos.x) < 1.1 && Math.abs(labelPos.y) < 1.1;
   myLabel.style.display = visible ? '' : 'none';
-  if (visible) placeTag(myLabel, (labelPos.x * 0.5 + 0.5) * window.innerWidth, (-labelPos.y * 0.5 + 0.5) * window.innerHeight - uiDot() * 4.5 - 3);
+  if (visible) placeTag(myLabel, (labelPos.x * 0.5 + 0.5) * window.innerWidth, (-labelPos.y * 0.5 + 0.5) * window.innerHeight - uiDot() * 3.5 - 3);
 }
 
 function setNetStatus(text) {
