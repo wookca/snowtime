@@ -100,10 +100,10 @@ const ICONS = {
     '......KKK...',
     '.....KKK....',
     '.....KK.....',
+    '.....KK.....',
     '............',
     '.....KK.....',
     '.....KK.....',
-    '............',
   ],
   hanger: [
     '............',
@@ -187,29 +187,18 @@ const ICONS = {
 };
 // ── 상단 버튼용 아이콘: 레퍼런스처럼 '흰 속 + 진한 테두리' ──
 // 스피커는 레퍼런스 그림을 그대로, 나머지는 기존 아이콘의 선(K)을 흰색으로 바꾸고 바깥에 진한 테두리를 두름
-ICONS.hud_sound = [
-  '.....K.....',
-  '....KWK.K..',
-  '.KKKWWKKWK.',
-  'KWWWWWKKKWK',
-  'KWWWWWKWKWK',
-  'KWWWWWKWKWK',
-  'KWWWWWKKKWK',
-  '.KKKWWKKWK.',
-  '....KWK.K..',
-  '.....K.....',
-];
-ICONS.hud_soundOff = [
-  '.....K.....',
-  '....KWK....',
-  '.KKKWWK....',
-  'KWWWWWK.A.A',
-  'KWWWWWK..A.',
-  'KWWWWWK.A.A',
-  'KWWWWWK....',
-  '.KKKWWK....',
-  '....KWK....',
-  '.....K.....',
+// 스피커: 레퍼런스 모양을 두 칸 키움 (흰 모양을 그린 뒤 바깥에 진한 테두리)
+const SPEAKER = [
+  '....W......',
+  '...WW...W..',
+  'WWWWW....W.',
+  'WWWWW.....W',
+  'WWWWW.....W',
+  'WWWWW.....W',
+  'WWWWW.....W',
+  'WWWWW....W.',
+  '...WW...W..',
+  '....W......',
 ];
 function outlineIcon(rows) {
   const h = rows.length, w = rows[0].length;
@@ -232,7 +221,14 @@ function outlineIcon(rows) {
   while (rows2.every((r) => r[l] === '.')) l++; while (rows2.every((r) => r[rr] === '.')) rr--;
   return rows2.map((r) => r.slice(l, rr + 1));
 }
+ICONS.hud_sound = outlineIcon(SPEAKER.map((r) => r.replace(/W/g, 'K')));
+ICONS.hud_soundOff = (() => { // 스피커 + 주황 X
+  const rows = outlineIcon(SPEAKER.map((r) => r.slice(0, 5).replace(/W/g, 'K') + '......'));
+  const xs = ['.A...A', '..A.A.', '...A..', '..A.A.', '.A...A'];
+  return rows.map((r, y) => (y >= 3 && y < 8 ? r.slice(0, 7) + xs[y - 3] : r.slice(0, 7) + '......'));
+})();
 ICONS.hud_guide = outlineIcon(ICONS.guide);
+ICONS.hud_send = outlineIcon(ICONS.send);
 ICONS.hud_hanger = outlineIcon(ICONS.hanger);
 ICONS.hud_log = ICONS.log.filter((r) => /[^.]/.test(r)).map((r) => r.slice(1, -1));
 

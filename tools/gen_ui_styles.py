@@ -134,9 +134,26 @@ def ref_button(pal, shadow=True):
 
 REF = dict(K='#2a2640', W='#ffffff', H='#eaf6ff', C='#b9e1f9', E='#86bdeb', D='#6496d6', S=('#2a2640', 0.16))
 REF_ON = dict(REF, H='#b9e1f9', C='#93c8f0', E='#6aa2dd', D='#4f7fc4')
+def ref_outline(fill):
+    """레퍼런스 버튼의 바깥 모양만: 진한 테두리 + 바깥 흰 줄, 안은 한 가지 색. 9-slice (조각 6칸)"""
+    N = 11
+    inset = [4, 2, 1, 1, 0, 0, 0, 1, 1, 2, 4]
+    inside = lambda x, y: 0 <= y < N and 0 <= x < N and inset[y] <= x < N - inset[y] and inset[x] <= y < N - inset[x]
+    g = [['.'] * (N + 2) for _ in range(N + 2)]
+    for y in range(-1, N + 1):
+        for x in range(-1, N + 1):
+            if inside(x, y):
+                edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                g[y + 1][x + 1] = 'K' if edge else 'F'
+            elif any(inside(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                g[y + 1][x + 1] = 'W'
+    return png([''.join(r) for r in g], dict(K='#2a2640', W='#ffffff', F=fill))
+
 HUD_IMG = ref_button(REF)
 HUD_IMG_DN = ref_button(REF, shadow=False)
 HUD_IMG_ON = ref_button(REF_ON)
+CHAT_IN = ref_outline('#ffffff')
+CHAT_IN_ON = ref_outline('#fffaf4')
 
 # ── 색 ──
 K = '#2a2640'      # 선 (한 가지 색만)
@@ -242,11 +259,9 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .hud-icon.on .pxi-svg .k {{ fill: {K}; }} {b} .hud-icon.on .pxi-svg .w {{ fill: #fff; }}
 {b} .hud-name {{ display: none !important; }} /* 왼쪽 위 내 이름: 안 보이게 (나중에 채널 표시 자리) */
 {b} .hud-name-old {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
-{b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
-{b} .chat-input {{ height: 42px; padding: 0 8px; }}
+
 @media (max-width: 520px) {{
-  {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
-  {b} .chat-input {{ height: 36px; padding: 0 6px; }}
+
 }}
 {b} .vol-box {{ {FR["flat"]} }}
 @media (max-width: 520px) {{ {b} .hud-name {{ padding: 0 6px; height: 30px; display: block; line-height: calc(30px - var(--fu) * 6); }} }}
@@ -259,10 +274,15 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .ch-item.me {{ {FR["meItem"]} }}
 
 /* 채팅 */
-{b} .chat-input {{ {FR["input"]} margin: 0; }}
-{b} .chat-input:focus {{ {FR["inputOn"]} }}
-{b} .chat-send {{ {FR["hud"]} margin: 0; }}
-{b} .chat.open .chat-send {{ {FR["start"]} }}
+{b} .chat-input {{ border-style: solid; border-color: transparent; border-width: calc(var(--u) * 6); border-image: {CHAT_IN} 6 fill / calc(var(--u) * 6) / 0 stretch;
+  image-rendering: pixelated; background: none; box-shadow: none; margin: 0; height: calc(var(--u) * 26); padding: 0 2px; }}
+{b} .chat-input:focus {{ border-image-source: {CHAT_IN_ON}; box-shadow: none; }}
+{b} .chat-form {{ align-items: flex-start; }}
+{b} .chat-send {{ border: 0; box-shadow: none; image-rendering: pixelated; margin: 0; flex: 0 0 auto; width: calc(var(--u) * 27); height: calc(var(--u) * 27);
+  background: {HUD_IMG} 0 0 / 100% 100% no-repeat; padding: 0 var(--u) calc(var(--u) * 6) 0; display: flex; align-items: center; justify-content: center; }}
+{b} .chat-send:active {{ background-image: {HUD_IMG_DN}; transform: translate(var(--u), calc(var(--u) * 2)); }}
+{b} .chat.open .chat-send {{ background-image: {HUD_IMG}; }}
+{b} .chat.open .chat-send .pxi-svg .k {{ fill: {K}; }}
 
 /* 이름표 · 말풍선 */
 {b} .name-tag {{ {PILL_TAG} font-family: "Galmuri11", sans-serif; font-size: var(--f-small); font-weight: 400; }}
