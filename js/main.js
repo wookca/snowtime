@@ -21,7 +21,7 @@ import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, pixelScale } from './config.js';
 import { toonMaterial } from './pixelstyle.js';
-import { SLOTS, ITEMS, itemsOf, DEFAULT_LOOK, encodeLook, decodeLook, randomLook, dressModel, buildItem } from './accessories.js';
+import { SLOTS, ITEMS, PALETTE, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook, randomLook, withItem, withColor, dressModel, buildItem } from './accessories.js';
 
 // ─────────────────────────────────────────────
 // 설정
@@ -488,17 +488,16 @@ const $ = (id) => document.getElementById(id);
 const setLoading = (t) => { $('loadingText').textContent = t; };
 
 // ─────────────────────────────────────────────
-// 꾸미기 선택창: 캐릭터는 눈새 하나, 부위(머리·얼굴·목·등)마다 악세사리를 고름
+// 꾸미기 선택창: 캐릭터는 눈새 하나, 부위(머리·목·등)마다 악세사리와 색을 고름
 // 고른 꾸미기는 이 브라우저에 저장 (다음에 와도 그대로)
 // ─────────────────────────────────────────────
-const LOOK_KEY = 'snowbirdLook';
+const LOOK_KEY = 'snowtimeLook';
 function savedLook() { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } }
 state.selectedId = CHARACTERS[0].id;
 state.look = decodeLook(savedLook() || encodeLook(DEFAULT_LOOK));
 state.variant = encodeLook(state.look);
 let activeSlot = SLOTS[0].id;
-const thumbs = new Map(); // 'slot:id' → 카드 그림 (dataURL)
-const itemOf = (slot, id) => ITEMS.find((i) => i.slot === slot && i.id === id);
+const thumbs = new Map(); // 'slot:id:색' → 카드 그림 (dataURL)
 
 const NONE_SVG = `<svg class="none-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 L18 6"/></svg>`;
 const DICE_SVG = `<svg class="dice-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="15" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/></svg>`;
@@ -530,22 +529,48 @@ function renderCards() {
   document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
   const wrap = $('cards');
   wrap.innerHTML = '';
+  wrap.classList.toggle('first', activeSlot === SLOTS[0].id); // 맨 왼쪽 탭이 열렸을 때만 왼쪽 위 모서리를 각지게 (탭과 이어짐)
   const list = itemsOf(activeSlot);
-  wrap.style.setProperty('--cols', Math.max(1, Math.ceil(list.length / 2))); // 늘 두 줄
+  const grid = document.createElement('div'); // 아이콘 칸: 늘 두 줄
+  grid.className = 'icons';
+  grid.style.setProperty('--cols', Math.max(1, Math.ceil(list.length / 2)));
+  wrap.appendChild(grid);
+  const sel = state.look[activeSlot];
   for (const it of list) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'card' + (state.look[activeSlot] === it.id ? ' selected' : '');
+    b.className = 'card' + (sel === it.id ? ' selected' : '');
     b.dataset.id = it.id;
     b.setAttribute('aria-label', it.name); // 이름은 화면에 안 보이고 읽어주기용
-    const img = thumbs.get(`${it.slot}:${it.id}`);
-    b.innerHTML = `<div class="thumb">${it.build || it.file ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}</div>`;
+    const has = !!(it.build || it.file);
+    const ci = sel === it.id ? state.look.color[activeSlot] : it.def; // 고른 아이템은 고른 색으로
+    const img = has ? thumbOf(it.slot, it.id, ci) : null;
+    b.innerHTML = `<div class="thumb">${has ? (img ? `<div class="art" style="background-image:url(${img})"></div>` : '') : NONE_SVG}</div>`;
     b.addEventListener('click', () => {
       if (state.look[activeSlot] === it.id) return;
-      setLook({ ...state.look, [activeSlot]: it.id });
+      setLook(withItem(state.look, activeSlot, it.id));
       selectChirp();
     });
-    wrap.appendChild(b);
+    grid.appendChild(b);
+  }
+  // 색 고르기: 아이템을 골랐을 때만 (아이콘 두 줄 아래)
+  if (hasItem(activeSlot, sel)) {
+    const row = document.createElement('div');
+    row.className = 'palette';
+    PALETTE.forEach((c, i) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip' + (state.look.color[activeSlot] === i ? ' selected' : '');
+      chip.style.setProperty('--c', '#' + c.hex.toString(16).padStart(6, '0'));
+      chip.setAttribute('aria-label', c.name);
+      chip.addEventListener('click', () => {
+        if (state.look.color[activeSlot] === i) return;
+        setLook(withColor(state.look, activeSlot, i));
+        selectChirp();
+      });
+      row.appendChild(chip);
+    });
+    wrap.appendChild(row);
   }
 }
 
@@ -557,40 +582,63 @@ function setLook(look) {
   showPreview();
 }
 
-// 악세사리 카드 그림: 처음에 한 번, 작은 화면에 하나씩 그려 둠 (그림 파일 없이)
-async function makeThumbs() {
-  const size = 52; // 작게 그려서 카드에서 픽셀이 보이게 늘림 (도트 아이콘 느낌)
-  let r;
+// 악세사리 카드 그림: 작은 화면에 하나씩 그려 둠 (그림 파일 없이). 색을 바꾸면 그 색으로 다시 그림
+const THUMB = 52; // 작게 그려서 카드에서 픽셀이 보이게 늘림 (도트 아이콘 느낌)
+let thumbR = null, thumbScene = null, thumbCam = null;
+const thumbJobs = new Map();
+function thumbRenderer() {
+  if (thumbR) return thumbR;
   try {
-    r = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
-  } catch (e) { console.warn('카드 그림을 못 그림', e); return; }
-  r.setPixelRatio(1);
-  r.setSize(size, size);
-  r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.NeutralToneMapping;
-  const sc = new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xdfe9ff, 0xc8d4e0, 2.3));
+    thumbR = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+  } catch (e) { console.warn('카드 그림을 못 그림', e); thumbR = false; return thumbR; }
+  thumbR.setPixelRatio(1);
+  thumbR.setSize(THUMB, THUMB);
+  thumbR.outputColorSpace = THREE.SRGBColorSpace;
+  thumbR.toneMapping = THREE.NeutralToneMapping;
+  thumbScene = new THREE.Scene();
+  thumbScene.add(new THREE.HemisphereLight(0xdfe9ff, 0xc8d4e0, 2.3));
   const dl = new THREE.DirectionalLight(0xffffff, 2.2);
   dl.position.set(2, 4, 3);
-  sc.add(dl);
-  const cam = new THREE.PerspectiveCamera(28, 1, 1, 5000);
-  const box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+  thumbScene.add(dl);
+  thumbCam = new THREE.PerspectiveCamera(28, 1, 1, 5000);
+  return thumbR;
+}
+async function renderThumb(slot, id, ci) {
+  const r = thumbRenderer();
+  if (!r) return null;
+  const obj = await buildItem(slot, id, ci, gltfLoader);
+  if (!obj) return null;
+  thumbScene.add(obj);
+  const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  const dir = new THREE.Vector3(0.8, 0.5, slot === 'back' ? -1 : 1).normalize(); // 등 악세사리는 뒤에서
+  const fit = Math.max(sz.x, sz.y, sz.z) / 2 / Math.tan(THREE.MathUtils.degToRad(thumbCam.fov / 2));
+  thumbCam.position.copy(c).addScaledVector(dir, fit * 1.25 + Math.max(sz.x, sz.z) * 0.5);
+  thumbCam.lookAt(c);
+  r.render(thumbScene, thumbCam);
+  const url = pixelOutline(r.domElement, THUMB);
+  thumbScene.remove(obj);
+  return url;
+}
+// 있으면 바로, 없으면 그려 두고 다 그리면 카드를 다시 그림
+function thumbOf(slot, id, ci) {
+  const key = `${slot}:${id}:${ci}`;
+  if (thumbs.has(key)) return thumbs.get(key);
+  if (!thumbJobs.has(key)) {
+    thumbJobs.set(key, renderThumb(slot, id, ci).then((url) => {
+      if (url) thumbs.set(key, url);
+      if (slot === activeSlot) renderCards();
+    }));
+  }
+  return null;
+}
+// 처음에 기본색 그림을 전부 그려 둠
+async function makeThumbs() {
   for (const it of ITEMS) {
     if (!it.build && !it.file) continue;
-    const obj = await buildItem(it.slot, it.id, gltfLoader);
-    if (!obj) continue;
-    sc.add(obj);
-    box.setFromObject(obj); box.getCenter(c); box.getSize(sz);
-    const dir = new THREE.Vector3(0.8, 0.5, it.slot === 'back' ? -1 : 1).normalize(); // 등 악세사리는 뒤에서
-    const fit = Math.max(sz.x, sz.y, sz.z) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    cam.position.copy(c).addScaledVector(dir, fit * 1.25 + Math.max(sz.x, sz.z) * 0.5);
-    cam.lookAt(c);
-    r.render(sc, cam);
-    thumbs.set(`${it.slot}:${it.id}`, pixelOutline(r.domElement, size));
-    sc.remove(obj);
+    const key = `${it.slot}:${it.id}:${it.def}`;
+    const url = await renderThumb(it.slot, it.id, it.def);
+    if (url) thumbs.set(key, url);
   }
-  r.dispose();
-  r.forceContextLoss?.();
 }
 
 // 카드 그림을 도트 아이콘처럼: 반투명 없이 또렷하게 + 바깥에 1픽셀 진한 선 (게임 화면 외곽선과 같은 색)
@@ -1950,7 +1998,7 @@ function moveLookSelection(dir, e) {
   const list = itemsOf(activeSlot);
   const i = list.findIndex((x) => x.id === state.look[activeSlot]);
   const next = list[(i + (dir === 'right' ? 1 : list.length - 1)) % list.length];
-  setLook({ ...state.look, [activeSlot]: next.id });
+  setLook(withItem(state.look, activeSlot, next.id));
   selectChirp();
   document.querySelector(`.card[data-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return true;

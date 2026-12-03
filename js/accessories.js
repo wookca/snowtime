@@ -13,12 +13,12 @@ import { TOON_STEPS } from './pixelstyle.js';
 // 나중에 직접 모델링한 악세사리로 바꾸려면: 그 항목에 file: 'models/acc_이름.glb' 를 넣으면
 // build() 대신 그 파일을 불러서 같은 자리(새 모델 좌표)에 붙임
 //
-// 네트워크·저장용 코드: 부위 순서대로 항목 id 를 '.' 로 이음 (예: beanie.none.scarf_red.none)
+// 색 바꾸기: 아이템마다 대표 색(build(c)의 c)을 PALETTE 중에서 고름. 처음엔 아이템 기본색(def)
+// 네트워크·저장용 코드: 부위 순서대로 '아이템id~색번호' 를 '.' 로 이음 (예: beanie~0.scarf~0.none)
 // ─────────────────────────────────────────────
 
 export const SLOTS = [
   { id: 'head', name: '머리' },
-  { id: 'face', name: '얼굴' },
   { id: 'neck', name: '목' },
   { id: 'back', name: '등' },
 ];
@@ -38,6 +38,23 @@ const COL = {
   brown: 0x9a6236, brownDark: 0x74482a, navy: 0x2d3e73, lens: 0x7fd6ff, leaf: 0x7ccf4d, purple: 0x8b5cf6,
 };
 
+// 고를 수 있는 색 (순서가 저장 코드의 색 번호)
+export const PALETTE = [
+  { name: '빨강', hex: 0xe23a3a }, { name: '주황', hex: 0xff8a2a }, { name: '노랑', hex: 0xffcf3a },
+  { name: '연두', hex: 0x8ed14f }, { name: '초록', hex: 0x2f9e55 }, { name: '하늘', hex: 0x5cc0f2 },
+  { name: '파랑', hex: 0x3d6fd6 }, { name: '보라', hex: 0x8b5cf6 }, { name: '분홍', hex: 0xff8fa8 },
+  { name: '갈색', hex: 0x9a6236 }, { name: '흰색', hex: 0xfdfbf6 }, { name: '검정', hex: 0x34384a },
+];
+const P = Object.fromEntries(PALETTE.map((c, i) => [c.name, i]));
+// 대표 색을 어둡게/밝게 (그늘진 부분, 테두리 등)
+function shade(hex, k) {
+  const c = new THREE.Color(hex);
+  if (k < 1) c.multiplyScalar(k); else c.lerp(new THREE.Color(0xffffff), k - 1);
+  return c.getHex();
+}
+// 흰색 위에 올리는 장식(털모자 띠 등)은 대표색이 흰색이면 회색 대신 연한 하늘색으로 구분
+const trimFor = (c) => (c === 0xfdfbf6 ? 0xcfe3f5 : COL.white);
+
 function mesh(geo, m, x = 0, y = 0, z = 0) {
   // 면마다 법선을 따로 → 각진 로우폴리 면이 그대로 보임
   if (geo.index) geo = geo.toNonIndexed();
@@ -49,110 +66,70 @@ function mesh(geo, m, x = 0, y = 0, z = 0) {
 }
 
 // ── 머리 ──
-function beanie() {
+function beanie(c) {
   const g = new THREE.Group();
   const dome = new THREE.SphereGeometry(84, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-  g.add(mesh(dome, mat(COL.red), 0, 352, 0));
+  g.add(mesh(dome, mat(c), 0, 352, 0));
   const band = new THREE.CylinderGeometry(88, 90, 24, 8);
-  g.add(mesh(band, mat(COL.white), 0, 360, 0));
+  g.add(mesh(band, mat(trimFor(c)), 0, 360, 0));
   const pom = new THREE.IcosahedronGeometry(24, 0);
-  g.add(mesh(pom, mat(COL.white), 0, 444, 0));
+  g.add(mesh(pom, mat(trimFor(c)), 0, 444, 0));
   return g;
 }
-function santa() {
+function santa(c) {
   const g = new THREE.Group();
   const cone = new THREE.ConeGeometry(82, 150, 8, 2);
-  const c = mesh(cone, mat(COL.red), 0, 430, -14);
-  c.rotation.x = -0.35;
-  g.add(c);
-  g.add(mesh(new THREE.CylinderGeometry(88, 90, 26, 8), mat(COL.white), 0, 360, 0));
-  g.add(mesh(new THREE.IcosahedronGeometry(22, 0), mat(COL.white), 0, 492, -40));
+  const cone3 = mesh(cone, mat(c), 0, 430, -14);
+  cone3.rotation.x = -0.35;
+  g.add(cone3);
+  g.add(mesh(new THREE.CylinderGeometry(88, 90, 26, 8), mat(trimFor(c)), 0, 360, 0));
+  g.add(mesh(new THREE.IcosahedronGeometry(22, 0), mat(trimFor(c)), 0, 492, -40));
   return g;
 }
-function crown() {
+function crown(c) {
   const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(52, 56, 34, 8, 1, true), mat(COL.gold, { side: THREE.DoubleSide }), 0, 402, 0));
+  g.add(mesh(new THREE.CylinderGeometry(52, 56, 34, 8, 1, true), mat(c, { side: THREE.DoubleSide }), 0, 402, 0));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const spike = mesh(new THREE.ConeGeometry(14, 32, 4), mat(COL.gold), Math.sin(a) * 52, 434, Math.cos(a) * 52);
+    const spike = mesh(new THREE.ConeGeometry(14, 32, 4), mat(c), Math.sin(a) * 52, 434, Math.cos(a) * 52);
     g.add(spike);
   }
-  g.add(mesh(new THREE.OctahedronGeometry(10, 0), mat(COL.red), 0, 402, 56));
+  g.add(mesh(new THREE.OctahedronGeometry(10, 0), mat(c === PALETTE[P['빨강']].hex ? COL.white : COL.red), 0, 402, 56));
   return g;
 }
-function sprout() {
+function sprout(c) {
   const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(4, 5, 34, 5), mat(COL.greenDark), 0, 412, 0));
+  g.add(mesh(new THREE.CylinderGeometry(4, 5, 34, 5), mat(shade(c, 0.7)), 0, 412, 0));
   for (const s of [-1, 1]) {
     const leaf = new THREE.SphereGeometry(28, 6, 3);
     leaf.scale(1, 0.32, 0.6);
-    const m = mesh(leaf, mat(COL.leaf), s * 26, 432, 0);
+    const m = mesh(leaf, mat(c), s * 26, 432, 0);
     m.rotation.z = s * 0.45;
     g.add(m);
   }
   return g;
 }
-function bow() {
+function bow(c) {
   // 머리 위 앞쪽에 살짝 기울여 얹은 리본 (기울기는 리본 가운데를 축으로)
   const g = new THREE.Group();
   g.position.set(0, 392, 34);
   g.rotation.set(-0.5, 0, 0.25);
   for (const s of [-1, 1]) {
     const wing = new THREE.ConeGeometry(26, 48, 4);
-    const m = mesh(wing, mat(COL.pink), s * 26, 0, 0);
+    const m = mesh(wing, mat(c), s * 26, 0, 0);
     m.rotation.z = s * Math.PI / 2;
     g.add(m);
   }
-  g.add(mesh(new THREE.IcosahedronGeometry(14, 0), mat(0xff6f8f), 0, 0, 0));
+  g.add(mesh(new THREE.IcosahedronGeometry(14, 0), mat(shade(c, 0.82)), 0, 0, 0));
   const root = new THREE.Group();
   root.add(g);
   return root;
 }
 
-// ── 얼굴 ──
-function cheeks() {
-  // 눈 앞아래 볼에 분홍 동그라미 (머리 표면 방향으로 붙임)
-  const g = new THREE.Group();
-  const center = new THREE.Vector3(0, 300, 0);
-  for (const s of [-1, 1]) {
-    const n = new THREE.Vector3(s * 0.52, -0.42, 0.74).normalize();
-    const d = mesh(new THREE.CylinderGeometry(17, 17, 5, 8), mat(COL.pink), 0, 0, 0);
-    d.position.copy(center).addScaledVector(n, 99);
-    d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-    g.add(d);
-  }
-  return g;
-}
-function goggles() {
-  // 머리를 두르는 끈 + 이마 앞 고글 두 알
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(97, 97, 16, 10, 1, true), mat(COL.navy, { side: THREE.DoubleSide }), 0, 340, 0));
-  for (const s of [-1, 1]) {
-    const frame = mesh(new THREE.CylinderGeometry(27, 27, 16, 8), mat(COL.navy), s * 30, 346, 86);
-    frame.rotation.set(Math.PI / 2 - 0.25, 0, -s * 0.3);
-    g.add(frame);
-    const lens = mesh(new THREE.CylinderGeometry(20, 20, 6, 8), mat(COL.lens, { emissive: 0x2a6f99, emissiveIntensity: 0.25 }), s * 32, 348, 94);
-    lens.rotation.set(Math.PI / 2 - 0.25, 0, -s * 0.3);
-    g.add(lens);
-  }
-  return g;
-}
-function mustache() {
-  // 부리 바로 아래 양쪽으로 말린 수염
-  const g = new THREE.Group();
-  for (const s of [-1, 1]) {
-    const m = new THREE.SphereGeometry(24, 6, 3);
-    m.scale(1.5, 0.5, 0.6);
-    const o = mesh(m, mat(COL.brownDark), s * 30, 238, 82);
-    o.rotation.set(0, -s * 0.5, -s * 0.3);
-    g.add(o);
-  }
-  return g;
-}
-
 // ── 목 ──
-function scarf(main, stripe) {
-  return () => {
+function scarf(main) {
+  const stripe = trimFor(main);
+  {
     const g = new THREE.Group();
     const ring = new THREE.TorusGeometry(64, 17, 5, 10);
     const r = mesh(ring, mat(main), 0, 222, 0);
@@ -168,21 +145,21 @@ function scarf(main, stripe) {
       g.add(st);
     }
     return g;
-  };
+  }
 }
-function bowtie() {
+function bowtie(c) {
   const g = new THREE.Group();
   for (const s of [-1, 1]) {
-    const w = mesh(new THREE.ConeGeometry(22, 40, 4), mat(COL.red), s * 20, 214, 62);
+    const w = mesh(new THREE.ConeGeometry(22, 40, 4), mat(c), s * 20, 214, 62);
     w.rotation.z = s * Math.PI / 2;
     g.add(w);
   }
-  g.add(mesh(new THREE.BoxGeometry(14, 14, 12), mat(COL.redDark), 0, 214, 64));
+  g.add(mesh(new THREE.BoxGeometry(14, 14, 12), mat(shade(c, 0.78)), 0, 214, 64));
   return g;
 }
-function bell() {
+function bell(c) {
   const g = new THREE.Group();
-  const collar = mesh(new THREE.TorusGeometry(62, 8, 4, 12), mat(COL.red), 0, 220, 0);
+  const collar = mesh(new THREE.TorusGeometry(62, 8, 4, 12), mat(c), 0, 220, 0);
   collar.rotation.x = Math.PI / 2;
   g.add(collar);
   g.add(mesh(new THREE.IcosahedronGeometry(17, 0), mat(COL.gold), 0, 200, 68));
@@ -191,34 +168,34 @@ function bell() {
 }
 
 // ── 등 ──
-function backpack() {
+function backpack(c) {
   const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(96, 104, 46), mat(COL.brown), 0, 150, -98));
-  g.add(mesh(new THREE.BoxGeometry(98, 36, 50), mat(COL.brownDark), 0, 190, -98));
+  g.add(mesh(new THREE.BoxGeometry(96, 104, 46), mat(c), 0, 150, -98));
+  g.add(mesh(new THREE.BoxGeometry(98, 36, 50), mat(shade(c, 0.76)), 0, 190, -98));
   g.add(mesh(new THREE.BoxGeometry(14, 14, 6), mat(COL.gold), 0, 172, -124));
   for (const s of [-1, 1]) {
-    const strap = mesh(new THREE.TorusGeometry(60, 5, 3, 8, Math.PI), mat(COL.brownDark), s * 30, 162, -40);
+    const strap = mesh(new THREE.TorusGeometry(60, 5, 3, 8, Math.PI), mat(shade(c, 0.76)), s * 30, 162, -40);
     strap.rotation.y = Math.PI / 2;
     g.add(strap);
   }
   return g;
 }
-function cape() {
+function cape(c) {
   const g = new THREE.Group();
   // 뒤쪽(-Z)만 덮는 원통 조각 (앞은 열려 있음)
   const shape = new THREE.CylinderGeometry(70, 118, 190, 8, 1, true, Math.PI * 0.55, Math.PI * 0.9);
-  const c = mesh(shape, mat(COL.purple, { side: THREE.DoubleSide }), 0, 122, -6);
-  g.add(c);
+  const cloth = mesh(shape, mat(c, { side: THREE.DoubleSide }), 0, 122, -6);
+  g.add(cloth);
   const clasp = mesh(new THREE.OctahedronGeometry(11, 0), mat(COL.gold), 0, 214, 60);
   g.add(clasp);
   return g;
 }
-function wingsAngel() {
+function wingsAngel(c) {
   const g = new THREE.Group();
   for (const s of [-1, 1]) {
     const w = new THREE.SphereGeometry(52, 6, 3);
     w.scale(1.2, 0.5, 0.22);
-    const o = mesh(w, mat(COL.white, { emissive: 0xffffff, emissiveIntensity: 0.15 }), s * 54, 220, -96);
+    const o = mesh(w, mat(c, { emissive: c, emissiveIntensity: 0.15 }), s * 54, 220, -96);
     o.rotation.z = s * 0.55;
     o.rotation.y = s * -0.35;
     g.add(o);
@@ -226,72 +203,90 @@ function wingsAngel() {
   return g;
 }
 
+// def: 처음 색 (PALETTE 번호)
 export const ITEMS = [
   { id: 'none', slot: 'head', name: '없음' },
-  { id: 'beanie', slot: 'head', name: '털모자', build: beanie },
-  { id: 'santa', slot: 'head', name: '산타 모자', build: santa },
-  { id: 'crown', slot: 'head', name: '왕관', build: crown },
-  { id: 'sprout', slot: 'head', name: '새싹', build: sprout },
-  { id: 'bow', slot: 'head', name: '리본', build: bow },
-
-  { id: 'none', slot: 'face', name: '없음' },
-  { id: 'cheeks', slot: 'face', name: '볼터치', build: cheeks },
-  { id: 'goggles', slot: 'face', name: '스키 고글', build: goggles },
-  { id: 'mustache', slot: 'face', name: '콧수염', build: mustache },
+  { id: 'beanie', slot: 'head', name: '털모자', build: beanie, def: P['빨강'] },
+  { id: 'santa', slot: 'head', name: '산타 모자', build: santa, def: P['빨강'] },
+  { id: 'crown', slot: 'head', name: '왕관', build: crown, def: P['노랑'] },
+  { id: 'sprout', slot: 'head', name: '새싹', build: sprout, def: P['연두'] },
+  { id: 'bow', slot: 'head', name: '리본', build: bow, def: P['분홍'] },
 
   { id: 'none', slot: 'neck', name: '없음' },
-  { id: 'scarf_red', slot: 'neck', name: '빨간 목도리', build: scarf(COL.red, COL.white) },
-  { id: 'scarf_green', slot: 'neck', name: '초록 목도리', build: scarf(COL.green, COL.yellow) },
-  { id: 'bowtie', slot: 'neck', name: '나비넥타이', build: bowtie },
-  { id: 'bell', slot: 'neck', name: '방울', build: bell },
+  { id: 'scarf', slot: 'neck', name: '목도리', build: scarf, def: P['빨강'] },
+  { id: 'bowtie', slot: 'neck', name: '나비넥타이', build: bowtie, def: P['빨강'] },
+  { id: 'bell', slot: 'neck', name: '방울', build: bell, def: P['빨강'] },
 
   { id: 'none', slot: 'back', name: '없음' },
-  { id: 'backpack', slot: 'back', name: '가방', build: backpack },
-  { id: 'cape', slot: 'back', name: '망토', build: cape },
-  { id: 'angel', slot: 'back', name: '천사 날개', build: wingsAngel },
+  { id: 'backpack', slot: 'back', name: '가방', build: backpack, def: P['갈색'] },
+  { id: 'cape', slot: 'back', name: '망토', build: cape, def: P['보라'] },
+  { id: 'angel', slot: 'back', name: '천사 날개', build: wingsAngel, def: P['흰색'] },
 ];
 
 export const itemsOf = (slot) => ITEMS.filter((i) => i.slot === slot);
-const findItem = (slot, id) => ITEMS.find((i) => i.slot === slot && i.id === id);
+export const findItem = (slot, id) => ITEMS.find((i) => i.slot === slot && i.id === id);
+export const hasItem = (slot, id) => { const it = findItem(slot, id); return !!(it && (it.build || it.file)); };
+export const defaultColor = (slot, id) => findItem(slot, id)?.def ?? 0;
 
-// 기본 모습: 처음 온 사람에게 보여줄 꾸미기
-export const DEFAULT_LOOK = { head: 'beanie', face: 'none', neck: 'scarf_red', back: 'none' };
+// 꾸미기(look): { head: 'beanie', neck: 'scarf', back: 'none', color: { head: 0, neck: 0, back: 0 } }
+export const DEFAULT_LOOK = { head: 'beanie', neck: 'scarf', back: 'none', color: { head: P['빨강'], neck: P['빨강'], back: 0 } };
+
+// 아이템을 바꾸면 색은 그 아이템 기본색으로
+export function withItem(look, slot, id) {
+  return { ...look, [slot]: id, color: { ...look.color, [slot]: defaultColor(slot, id) } };
+}
+export function withColor(look, slot, colorIdx) {
+  return { ...look, color: { ...look.color, [slot]: colorIdx } };
+}
 
 export function encodeLook(look) {
-  return SLOTS.map((s) => (findItem(s.id, look[s.id]) ? look[s.id] : 'none')).join('.');
+  return SLOTS.map((s) => {
+    const id = findItem(s.id, look[s.id]) ? look[s.id] : 'none';
+    if (!hasItem(s.id, id)) return 'none';
+    const c = look.color?.[s.id];
+    return `${id}~${Number.isInteger(c) && PALETTE[c] ? c : defaultColor(s.id, id)}`;
+  }).join('.');
 }
 export function decodeLook(code) {
   const parts = String(code || '').split('.');
-  const look = {};
-  SLOTS.forEach((s, i) => { look[s.id] = findItem(s.id, parts[i]) ? parts[i] : 'none'; });
+  const look = { color: {} };
+  SLOTS.forEach((s, i) => {
+    const [id, c] = String(parts[i] || '').split('~');
+    look[s.id] = findItem(s.id, id) ? id : 'none';
+    const ci = Number(c);
+    look.color[s.id] = Number.isInteger(ci) && PALETTE[ci] ? ci : defaultColor(s.id, look[s.id]);
+  });
   return look;
 }
 export function randomLook() {
-  const look = {};
+  const look = { color: {} };
   for (const s of SLOTS) {
     const list = itemsOf(s.id);
-    // '없음'이 너무 자주 나오지 않게: 머리·목은 꼭 하나, 얼굴·등은 반반
-    const pool = s.id === 'head' || s.id === 'neck' ? list.filter((i) => i.build) : list;
+    // '없음'이 너무 자주 나오지 않게: 머리·목은 꼭 하나, 등은 '없음'도 나옴
+    const pool = s.id === 'back' ? list : list.filter((i) => i.build);
     look[s.id] = pool[Math.floor(Math.random() * pool.length)].id;
+    look.color[s.id] = Math.random() < 0.5 ? defaultColor(s.id, look[s.id]) : Math.floor(Math.random() * PALETTE.length);
   }
   return look;
 }
 
 // 악세사리 하나 만들기 (부위 번호를 따로 줘서 몸과의 경계에 외곽선이 생기게)
 const PART_BASE = 120;
-const builtCache = new Map(); // 같은 악세사리는 한 번 만든 걸 복제 (지오메트리·재질 공유)
+const builtCache = new Map(); // 같은 아이템·색은 한 번 만든 걸 복제 (지오메트리·재질 공유)
 const gltfCache = new Map();
-export function buildItem(slot, id, gltfLoader) {
+export function buildItem(slot, id, colorIdx, gltfLoader) {
   const item = findItem(slot, id);
   if (!item || (!item.build && !item.file)) return Promise.resolve(null);
-  const key = `${slot}:${id}`;
+  const ci = Number.isInteger(colorIdx) && PALETTE[colorIdx] ? colorIdx : (item.def ?? 0);
+  const key = `${slot}:${id}:${ci}`;
   if (builtCache.has(key)) return builtCache.get(key).then((o) => o && o.clone(true));
   const p = (async () => {
     let obj;
     if (item.file && gltfLoader) {
+      // 직접 만든 모델은 색을 바꾸지 않음 (모델 파일 색 그대로)
       if (!gltfCache.has(item.file)) gltfCache.set(item.file, gltfLoader.loadAsync(encodeURI(item.file)));
       obj = (await gltfCache.get(item.file)).scene.clone(true);
-    } else obj = item.build();
+    } else obj = item.build(PALETTE[ci].hex);
     obj.name = `acc_${slot}_${id}`;
     const slotIdx = SLOTS.findIndex((s) => s.id === slot);
     enableOutline(obj, PART_BASE + slotIdx);
@@ -308,7 +303,7 @@ export async function dressModel(model, look, gltfLoader) {
   model.traverse((o) => { if (o.name === 'AccMount') mount = o; });
   if (!mount) return model;
   mount.clear();
-  const objs = await Promise.all(SLOTS.map((s) => buildItem(s.id, look[s.id], gltfLoader)));
+  const objs = await Promise.all(SLOTS.map((s) => buildItem(s.id, look[s.id], look.color?.[s.id], gltfLoader)));
   for (const o of objs) if (o) mount.add(o);
   return model;
 }
