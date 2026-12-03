@@ -44,10 +44,10 @@ def pill(fill, line='K', H=13):
             row += line if edge else fill
         rows.append(row)
     c = H // 2
-    left = [r_[:c] for r_ in rows]; mid = [r_[c] for r_ in rows]; right = [r_[c + 1:] for r_ in rows]
+    left = [r_[:c] for r_ in rows]; mid = [r_[c] for r_ in rows]; right = [r_[H - c:] for r_ in rows]
     return left, mid, right, c
 
-def pill_bg(pal, fill, unit='--u', H=13):
+def pill_bg(pal, fill, unit='--u', H=16):  # 높이 16칸: 글씨 위아래 여백 넉넉히
     left, mid, right, c = pill(fill, 'K', H)
     L, R = png(left, pal), png(right, pal)
     cw = f'calc(var({unit}) * {c})'; h = f'calc(var({unit}) * {H})'; u = f'var({unit})'
@@ -56,13 +56,15 @@ def pill_bg(pal, fill, unit='--u', H=13):
     # 가운데는 그림을 늘리지 않고 CSS 줄무늬로 (위·아래 선 한 칸 + 안쪽 채움) → 번지지 않음
     M = f'linear-gradient({lc} 0 {u}, {bc} {u} calc(100% - {u}), {lc} calc(100% - {u}) 100%)'
     return (f'border: 0; box-shadow: none; image-rendering: pixelated; height: {h}; line-height: {h}; '
-            f'padding: 0 calc(var({unit}) * {c - 2}); '
+            f'padding: 0 calc(var({unit}) * {c - 3}); '
             f'background: {L} left top / {cw} {h} no-repeat, {R} right top / {cw} {h} no-repeat, '
-            f'{M} {cw} top / calc(100% - {cw} * 2) {h} no-repeat;')
+            f'{M} calc({cw} - {u}) top / calc(100% - {cw} * 2 + {u} * 2) {h} no-repeat; box-sizing: border-box; text-align: center;')
 
 # 상단 아이콘 버튼: 위 밝은 줄 + 아래 두꺼운 띠 (첨부 레퍼런스처럼 두께감). 슬라이스 위 3, 아래 5
-SNOW_BTN = ['..KKK..', '.KHHHK.', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KEEEEEK', 'KDDDDDK', 'KDDDDDK', '.KDDDK.', '..KKK..']
-SNOW_BTN_DN = ['..KKK..', '.KCCCK.', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KCCCCCK', 'KEEEEEK', '.KDDDK.', '..KKK..']
+SNOW_BTN = ['...KKK...', '.KKHHHKK.', '.KCCCCCK.', 'KCCCCCCCK', 'KCCCCCCCK',          # 모서리 3계단으로 더 둥글게
+            'KEEEEEEEK', 'KDDDDDDDK', 'KDDDDDDDK', '.KDDDDDK.', '.KKDDDKK.', '...KKK...']  # 위 4, 아래 6 (두꺼운 띠)
+SNOW_BTN_DN = ['...KKK...', '.KKCCCKK.', '.KCCCCCK.', 'KCCCCCCCK', 'KCCCCCCCK',
+               'KCCCCCCCK', 'KCCCCCCCK', 'KEEEEEEEK', '.KDDDDDK.', '.KKDDDKK.', '...KKK...']
 SNOW = dict(K='#2a2640', H='#eef9ff', C='#c4e6fb', E='#94cbee', D='#6caedd')          # 눈·얼음 하늘색
 SNOW_ON = dict(K='#2a2640', H='#a8d6f4', C='#94cbee', E='#6caedd', D='#4f93c9')       # 켜진 버튼(기록 창 열림)
 
@@ -103,9 +105,9 @@ FR = {
     'start': frame(R7_BTN('O', 'o', 'l'), P, (3, 3, 3, 3)),
     'startDn': frame(R7_DN('O', 'o', 'l'), P, (3, 3, 3, 3)),
     'startOff': frame(R7_BTN('L', 'g', 'L'), dict(P, L='#b9c4cf', g='#c9d2db'), (3, 3, 3, 3)),
-    'hud': frame(SNOW_BTN, SNOW, (3, 3, 6, 3), '--u'),
-    'hudDn': frame(SNOW_BTN_DN, SNOW, (3, 3, 6, 3), '--u'),
-    'hudOn': frame(SNOW_BTN_DN, SNOW_ON, (3, 3, 6, 3), '--u'),
+    'hud': frame(SNOW_BTN, SNOW, (4, 4, 6, 4), '--u'),
+    'hudDn': frame(SNOW_BTN_DN, SNOW, (4, 4, 6, 4), '--u'),
+    'hudOn': frame(SNOW_BTN_DN, SNOW_ON, (4, 4, 6, 4), '--u'),
     'flat': frame(R7('W'), P, (3, 3, 3, 3)),
     'flatS': frame(SMALL('W'), P, (2, 2, 2, 2)),
     # 캐릭터 위 이름표: 캐릭터보다 튀지 않게 작은 도트(--u)로
