@@ -19,7 +19,9 @@ import { abilityOf, ballSizeOf, hitExtraOf, hitShape } from './abilities.js';
 import { JoinLog } from './joinlog.js';
 import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
-import { GAME_TITLE, CHAR_NAME, pixelScale } from './config.js';
+import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT } from './config.js';
+import { iconSVG, circleSVG, mountIcons, pixelizeAll } from './pixelui.js';
+import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
 import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
@@ -54,7 +56,12 @@ const app = document.getElementById('app');
 // 픽셀 그래픽: 화면을 세로 약 PIXEL_HEIGHT 픽셀로 작게 그린 뒤, CSS로 픽셀이 또렷하게(image-rendering: pixelated) 크게 늘림
 // 외곽선(js/outline.js)도 이 낮은 해상도에서 그려서 딱 1픽셀 도트 선이 됨
 const renderer = new THREE.WebGLRenderer({ antialias: false }); // 계단이 그대로 보여야 도트 느낌
-function pixelRatio() { return 1 / pixelScale(); } // 정수 배율로만 늘림 (js/config.js)
+// 화면 '기기 픽셀' 기준 정수 배율: 게임 한 점 = 기기 픽셀 n 칸 (윈도우 125%·150% 배율에서도 점 크기가 들쭉날쭉하지 않게)
+function pixelRatio() {
+  const dpr = window.devicePixelRatio || 1;
+  const n = Math.max(1, Math.round((window.innerHeight * dpr) / PIXEL_HEIGHT));
+  return dpr / n;
+}
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.domElement.classList.add('pixel');
@@ -267,6 +274,7 @@ const state = {
   camDist: CAM_DIST,
   target: null,            // 클릭 목적지
   keys: new Set(),
+  joy: null, // 조이스틱 입력 {x, y} (-1~1), 안 쓰면 null
   walk: 0,                 // 0(정지) ~ 1(걷는 중)
   phase: 0,
   yaw: 0,
@@ -514,8 +522,8 @@ const TABS = [{ id: 'color', name: '색' }, ...SLOTS];
 let activeSlot = TABS[0].id;
 const thumbs = new Map(); // 'slot:id:색' → 카드 그림 (dataURL)
 
-const NONE_SVG = `<svg class="none-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 L18 6"/></svg>`;
-const LOCK_SVG = `<svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5 V8 a3.5 3.5 0 0 1 7 0 V10.5"/></svg>`;
+const NONE_SVG = iconSVG('none', 'none-icon');
+const LOCK_SVG = iconSVG('lock', 'lock-icon');
 // 잠긴 아이템을 누르면 카드 위에 짧게 안내 (여는 조건은 js/accessories.js 의 unlock)
 let lookHintTimer = 0;
 function showLookHint(card, text) {
@@ -531,7 +539,7 @@ function showLookHint(card, text) {
   clearTimeout(lookHintTimer);
   lookHintTimer = setTimeout(() => h.classList.remove('show'), 1400);
 }
-const DICE_SVG = `<svg class="dice-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="15" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/></svg>`;
+const DICE_SVG = iconSVG('dice', 'dice-icon');
 
 function buildLookUI() {
   const tabs = $('slotTabs');
@@ -748,6 +756,7 @@ function openSelect() {
   $('chat').classList.add('hidden');
   chat.blur();
   $('guide').classList.add('hidden');
+  applyJoy();
 }
 
 async function startGame() {
@@ -791,6 +800,7 @@ async function startGame() {
   state.playing = true;
   setPlaying(true);
   applyGuide();
+  applyJoy();
 }
 
 $('startBtn').addEventListener('click', startGame);
@@ -1205,6 +1215,77 @@ function updateAimPreview() {
   aimRing.visible = true;
 }
 
+// ─────────────────────────────────────────────
+// 조이스틱 (기본 왼쪽 아래). 끄는 방향 = 화면 기준 이동 방향, 끈 거리 = 속도
+// 설정(보이기·좌우·크기·가운데 무시 범위·누른 자리에 생기기)은 js/settings.js
+// ─────────────────────────────────────────────
+const joyEl = $('joy'), joyKnob = joyEl.querySelector('.joy-knob');
+joyEl.querySelector('.joy-base').innerHTML = circleSVG(40, 2, 'joy-base-svg');
+joyKnob.innerHTML = circleSVG(18, 2, 'joy-knob-svg');
+let joyDrag = null;
+const isTouchScreen = () => matchMedia('(pointer: coarse)').matches;
+function applyJoy() {
+  const js = getSettings().joystick;
+  const show = state.playing && (js.show === 'on' || (js.show === 'touch' && isTouchScreen()));
+  joyEl.classList.toggle('hidden', !show);
+  joyEl.classList.toggle('right', js.side === 'right');
+  joyEl.style.setProperty('--joy-scale', js.size);
+  joyEl.classList.toggle('zone', !!js.floating);
+  document.body.classList.toggle('has-joy', show && js.side === 'left');
+  if (!show) endJoy();
+}
+onSettings(applyJoy);
+function joyMove(e) {
+  const r = joyEl.querySelector('.joy-base').getBoundingClientRect();
+  const R = r.width / 2;
+  const cx = joyDrag.cx, cy = joyDrag.cy;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  let d = Math.hypot(dx, dy);
+  if (d > R) { dx *= R / d; dy *= R / d; d = R; }
+  // 손잡이는 도트 칸에 맞춰 움직임
+  const fp = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fp')) || 1;
+  const unit = fp * 2 * getSettings().joystick.size;
+  joyKnob.style.transform = `translate(calc(-50% + ${Math.round(dx / unit) * unit}px), calc(-50% + ${Math.round(dy / unit) * unit}px))`;
+  const m = Math.min(1, d / R), dz = getSettings().joystick.deadZone;
+  if (m < dz) { state.joy = null; return; }
+  const k = (m - dz) / (1 - dz) / (d || 1);
+  state.joy = { x: dx * k, y: -dy * k }; // 위로 끌면 앞으로
+  state.target = null; state.pilePick = null; // 클릭 목적지는 취소
+}
+function endJoy() {
+  joyDrag = null;
+  state.joy = null;
+  joyKnob.style.transform = '';
+  joyEl.classList.remove('active', 'floating');
+  joyEl.style.removeProperty('--joy-x');
+  joyEl.style.removeProperty('--joy-y');
+}
+joyEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  joyEl.setPointerCapture(e.pointerId);
+  const base = joyEl.querySelector('.joy-base').getBoundingClientRect();
+  let cx = base.left + base.width / 2, cy = base.top + base.height / 2;
+  if (getSettings().joystick.floating) { // 누른 자리로 조이스틱을 옮김
+    const er = joyEl.getBoundingClientRect();
+    joyEl.classList.add('floating');
+    joyEl.style.setProperty('--joy-x', `${e.clientX - er.left}px`);
+    joyEl.style.setProperty('--joy-y', `${e.clientY - er.top}px`);
+    cx = e.clientX; cy = e.clientY;
+  }
+  joyDrag = { id: e.pointerId, cx, cy };
+  joyEl.classList.add('active');
+  joyMove(e);
+});
+joyEl.addEventListener('pointermove', (e) => { if (joyDrag && e.pointerId === joyDrag.id) joyMove(e); });
+joyEl.addEventListener('pointerup', (e) => { if (joyDrag && e.pointerId === joyDrag.id) endJoy(); });
+joyEl.addEventListener('pointercancel', endJoy);
+joyEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// 도트 아이콘 채우기 + 조작 가이드 그림을 도트로
+mountIcons();
+pixelizeAll('.guide .ico', 22);
+
 // 꾸미기 창: 패널 바깥 빈 화면을 끌면 카메라가 눈새 둘레를 돎 (좌우: 회전, 위아래: 높이)
 // 패널(탭·카드·버튼) 위에서는 원래대로 누르기만
 let selYaw = 0, selTilt = 0.42, selDrag = null;
@@ -1314,7 +1395,6 @@ function angleLerp(a, b, t) {
   return a + d * t;
 }
 
-const RING_LEN = 2 * Math.PI * 20; // SVG 원 둘레 (r=20)
 function placeOverHead(el, height) {
   tmp.copy(player.position).setY(height).project(camera);
   el.style.left = `${(tmp.x * 0.5 + 0.5) * window.innerWidth}px`;
@@ -1341,7 +1421,7 @@ function updateSnowAction(dt) {
   }
   // 눈 모으기: 누르고 있고, 가만히 서 있을 때만 차오름
   if (state.wantGather && !state.hasBall) {
-    const still = state.keys.size === 0 && !state.target;
+    const still = !dirInput() && !state.target;
     if (still && !state.gathering) {
       state.gathering = true;
       $('ring').classList.remove('hidden');
@@ -1356,7 +1436,7 @@ function updateSnowAction(dt) {
     state.gatherPaused = !still;
   }
   if (!$('ring').classList.contains('hidden')) {
-    $('ringFill').style.strokeDashoffset = `${RING_LEN * (1 - state.gather)}`;
+    $('ringFill').style.width = `${Math.round(state.gather * 20) * 5}%`; // 5% 단위로 끊어서 (도트 게이지처럼 한 칸씩)
     $('ring').classList.toggle('paused', !!state.gatherPaused);
     placeOverHead($('ring'), myTop() + 0.35);
   }
@@ -1364,11 +1444,11 @@ function updateSnowAction(dt) {
   // 조준 + 파워
   if (state.aiming) {
     state.power = Math.min(1, state.power + dt / POWER_TIME);
-    $('powerFill').style.width = `${state.power * 100}%`;
+    $('powerFill').style.width = `${Math.round(state.power * 20) * 5}%`; // 5% 단위 (도트 게이지)
     $('power').classList.toggle('max', state.power >= 1);
     placeOverHead($('power'), myTop() + 0.45);
     updateAimDir();
-    if (state.keys.size === 0 && !state.target) {
+    if (!dirInput() && !state.target) {
       state.yaw = angleLerp(state.yaw, Math.atan2(aimDir.x, aimDir.z), Math.min(1, dt * 14));
       player.rotation.y = state.yaw;
     }
@@ -1379,12 +1459,19 @@ function updateSnowAction(dt) {
   }
 }
 
+// 방향 입력 중인지 (키보드 또는 조이스틱)
+const dirInput = () => state.keys.size > 0 || !!state.joy;
+
 function updatePlayer(dt) {
   const move = new THREE.Vector3();
 
   if (state.playing && !state.gathering && !state.down && performance.now() > state.risingUntil) { // 모으는 동안엔 멈춤 (방향키를 누르면 모으기가 잠시 멈춤)
-    // 방향키: 화면 기준 위/아래/좌/우
-    if (state.keys.size) {
+    // 조이스틱: 화면 기준 방향, 끈 만큼 빠르게 (0~1)
+    if (state.joy) {
+      forward.set(-Math.sin(state.camYaw), 0, -Math.cos(state.camYaw));
+      right.set(Math.cos(state.camYaw), 0, -Math.sin(state.camYaw));
+      move.addScaledVector(forward, state.joy.y).addScaledVector(right, state.joy.x);
+    } else if (state.keys.size) { // 방향키: 화면 기준 위/아래/좌/우
       forward.set(-Math.sin(state.camYaw), 0, -Math.cos(state.camYaw));
       right.set(Math.cos(state.camYaw), 0, -Math.sin(state.camYaw));
       if (state.keys.has('up')) move.add(forward);
@@ -1418,7 +1505,7 @@ function updatePlayer(dt) {
         const ux = player.position.x / d, uz = player.position.z / d; // 불 바깥쪽 방향
         const inward = dir.x * ux + dir.z * uz;
         if (inward < 0) {
-          if (state.target && !state.keys.size) {
+          if (state.target && !dirInput()) {
             const side = (dir.x * -uz + dir.z * ux) >= 0 ? 1 : -1;
             dir.set(-uz * side, 0, ux * side);
           } else {

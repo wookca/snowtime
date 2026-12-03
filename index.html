@@ -6,16 +6,10 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
 <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-XXXXXXXXXX');</script>
 -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-RMDKLLPEEG');
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
 <title>Snowtime</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%234e8be0%22/%3E%3Cpath d=%22M22 15 L30 17 L22 19 Z%22 fill=%22%23ffa62b%22/%3E%3Ccircle cx=%2218%22 cy=%2212%22 r=%222.4%22 fill=%22%231c1e2e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261203220357">
+<link rel="stylesheet" href="css/style.css?v=20261203222252">
 </head>
 <body>
   <div id="app"></div>
@@ -23,7 +17,7 @@
   <!-- 로딩 -->
   <div id="loading" class="loading">
     <div class="game-logo">Snowtime</div>
-    <div class="spinner"></div>
+    <div class="spinner"><i></i><i></i><i></i></div>
     <p id="loadingText">눈밭을 준비하는 중…</p>
   </div>
 
@@ -35,7 +29,7 @@
       <p class="sub">눈새를 꾸미고 눈밭으로 나가요</p>
       <div id="slotTabs" class="slot-tabs"></div>
       <div id="cards" class="cards"></div>
-      <div id="nameRow" class="name-row hidden"><label for="nameInput">닉네임</label><input id="nameInput" maxlength="12" placeholder="비우면 '포근한 눈새'처럼 자동으로" autocomplete="off"><button id="randomNameBtn" class="dice-btn" type="button" title="랜덤 닉네임">🎲</button></div>
+      <div id="nameRow" class="name-row hidden"><label for="nameInput">닉네임</label><input id="nameInput" maxlength="12" placeholder="비우면 '포근한 눈새'처럼 자동으로" autocomplete="off"><button id="randomNameBtn" class="dice-btn" type="button" title="랜덤 닉네임" aria-label="랜덤 닉네임"><i class="pxi" data-icon="dice"></i></button></div>
       <button id="startBtn" class="start-btn" disabled>이대로 시작</button>
     </div>
   </div>
@@ -43,7 +37,7 @@
   <!-- 게임 중 HUD -->
   <div id="channelPanel" class="channel-panel hidden">
     <div class="channel-box">
-      <div class="channel-head"><b>채널</b><button id="channelClose" class="channel-close" aria-label="닫기">✕</button></div>
+      <div class="channel-head"><b>채널</b><button id="channelClose" class="channel-close" aria-label="닫기"><i class="pxi sm" data-icon="close"></i></button></div>
       <div id="channelList" class="channel-list"></div>
     </div>
   </div>
@@ -51,35 +45,29 @@
     <div class="hud-left">
       <!-- 채널 기록: 누가 들어오고 닉네임 바꾸고 나갔는지 -->
       <button id="logBtn" class="hud-btn hud-icon" type="button" aria-label="채널 기록" title="채널 기록">
-        <svg viewBox="0 0 24 24" class="hud-svg"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8.5 H15.5 M8.5 12 H15.5 M8.5 15.5 H12.5"/></svg>
+        <i class="pxi" data-icon="log"></i>
       </button>
       <div class="hud-name" id="hudName"></div><button class="hud-online hidden" id="online" title="채널 바꾸기"></button></div>
     <div class="hud-right">
       <!-- 배경음악(BGM) 켜기/끄기: 음표. 꺼지면 빨간 사선 -->
       <button id="bgmBtn" class="hud-btn hud-icon" type="button" aria-label="배경음악 끄기" title="배경음악 끄기">
-        <svg viewBox="0 0 24 24" class="hud-svg"><path d="M9.5 17 V6 L18 4 V15"/><ellipse class="dot" cx="7.4" cy="17.2" rx="2.4" ry="1.9"/><ellipse class="dot" cx="15.9" cy="15.2" rx="2.4" ry="1.9"/>
-          <g class="snd-off"><path d="M4.5 4.5 L19.5 19.5"/></g></svg>
+        <i class="pxi" data-icon="snd-on:bgm snd-off:bgmOff"></i>
       </button>
       <!-- 효과음 켜기/끄기 -->
       <button id="soundBtn" class="hud-btn hud-icon" type="button" aria-label="소리 끄기" title="소리 끄기">
-        <svg viewBox="0 0 24 24" class="hud-svg"><path class="spk" d="M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z"/>
-          <g class="snd-on"><path d="M15 9 Q17 12 15 15"/><path d="M17.6 6.6 Q21.4 12 17.6 17.4"/></g>
-          <g class="snd-off"><path d="M15.5 9.5 L20.5 14.5 M20.5 9.5 L15.5 14.5"/></g></svg>
+        <i class="pxi" data-icon="snd-on:sound snd-off:soundOff"></i>
       </button>
       <button id="guideBtn" class="hud-btn hud-icon" type="button" aria-label="조작 방법" title="조작 방법">
-        <svg viewBox="0 0 24 24" class="hud-svg"><circle cx="12" cy="12" r="9"/><path d="M12 11 V16.5"/><circle class="dot" cx="12" cy="7.6" r="1.15"/></svg>
+        <i class="pxi" data-icon="guide"></i>
       </button>
       <!-- 꾸미기: 옷걸이 -->
       <button id="changeBtn" class="hud-btn hud-icon" type="button" aria-label="꾸미기" title="꾸미기">
-        <svg viewBox="0 0 24 24" class="hud-svg">
-          <path d="M12 8.2 V7.4 A2.3 2.3 0 1 1 14.3 5.1"/>
-          <path d="M12 8.2 L3.6 14.6 Q2.6 15.6 3.9 16.4 H20.1 Q21.4 15.6 20.4 14.6 Z"/>
-        </svg>
+        <i class="pxi" data-icon="hanger"></i>
       </button>
     </div>
   </div>
   <div id="logPanel" class="log-panel hidden">
-    <div class="log-head"><span id="logTitle">채널 기록</span><button id="logClose" class="log-x" type="button" aria-label="기록 닫기">×</button></div>
+    <div class="log-head"><span id="logTitle">채널 기록</span><button id="logClose" class="log-x" type="button" aria-label="기록 닫기"><i class="pxi sm" data-icon="close"></i></button></div>
     <div class="log-body"><div id="logList" class="log-list"></div><div id="logTrack" class="log-track"><div class="log-thumb"></div></div></div>
   </div>
   <!-- 채팅: 왼쪽 아래 기록 + 아래 입력창 (말은 새 말투 "짹"으로 바뀜) -->
@@ -87,18 +75,19 @@
     <div id="chatLog" class="chat-log"></div>
     <form id="chatForm" class="chat-form" autocomplete="off">
       <input id="chatInput" class="chat-input" type="text" maxlength="40" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="새 말투로 말하기 (짹짹)" aria-label="채팅">
-      <button class="chat-send" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" class="hud-svg"><path d="M12 19 V5.5 M6.5 11 L12 5.5 L17.5 11"/></svg></button>
+      <button class="chat-send" type="submit" aria-label="보내기"><i class="pxi" data-icon="send"></i></button>
     </form>
   </div>
-  <div id="ring" class="ring hidden">
-    <svg viewBox="0 0 48 48"><circle class="ring-bg" cx="24" cy="24" r="20"/><circle id="ringFill" class="ring-fill" cx="24" cy="24" r="20"/></svg>
-  </div>
+  <!-- 눈 모으기 게이지 (머리 위, 포켓몬 체력바처럼) -->
+  <div id="ring" class="ring hidden"><div id="ringFill" class="ring-fill"></div></div>
   <div id="power" class="power hidden"><div id="powerFill" class="power-fill"></div></div>
+  <!-- 조이스틱 (왼쪽 아래): 끄는 만큼 그 방향으로 걷기 (설정: js/settings.js) -->
+  <div id="joy" class="joy hidden" aria-label="이동 조이스틱"><div class="joy-base"></div><div class="joy-knob"></div></div>
   <div id="labels" class="labels"></div>
-  <div id="enterFade" class="enter-fade"><div class="spinner"></div><p id="enterText"></p></div>
+  <div id="enterFade" class="enter-fade"><div class="spinner"><i></i><i></i><i></i></div><p id="enterText"></p></div>
   <div id="netStatus" class="net-status hidden"></div>
   <aside id="guide" class="guide hidden">
-    <div class="guide-head"><span>조작 방법</span><button id="guideClose" class="guide-x" type="button" aria-label="가이드 닫기">×</button></div>
+    <div class="guide-head"><span>조작 방법</span><button id="guideClose" class="guide-x" type="button" aria-label="가이드 닫기"><i class="pxi sm" data-icon="close"></i></button></div>
     <ul class="guide-list guide-pc"><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="hl"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="wheel"/></svg></div><div><b>이동</b><span>바닥을 짧게 클릭</span></div></li><li><div class="g-ico"><svg viewBox="0 0 60 44" class="ico"><rect x="21" y="2" width="18" height="18" rx="4" class="key"/><rect x="2" y="23" width="18" height="18" rx="4" class="key"/><rect x="21" y="23" width="18" height="18" rx="4" class="key"/><rect x="40" y="23" width="18" height="18" rx="4" class="key"/><path d="M30 15 V7 m-3 3 l3 -3 l3 3 M15 32 H7 m3 -3 l-3 3 l3 3 M30 28 V36 m-3 -3 l3 3 l3 -3 M45 32 H53 m-3 -3 l3 3 l-3 3" class="ln"/></svg></div><div><b>이동</b><span>방향키 또는 WASD</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="hl"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="wheel"/><circle cx="44" cy="8" r="6" class="ringbg"/><path d="M44 2 A6 6 0 1 1 38 8" class="ringfg"/></svg></div><div><b>눈 모으기</b><span>왼쪽 버튼을 꾹 누르기</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="hl"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="wheel"/><rect x="36" y="44" width="16" height="5" rx="2.5" class="barbg"/><rect x="36" y="44" width="11" height="5" rx="2.5" class="barfg"/></svg></div><div><b>조준하고 던지기</b><span>눈덩이를 든 채 꾹 눌러 힘 모으고, 떼면 던져요</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="off"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="hl"/><path d="M-2 26 l-5 0 m2.5 -3 l-3 3 l3 3 M42 26 l5 0 m-2.5 -3 l3 3 l-3 3" class="ln"/></svg></div><div><b>카메라 돌리기</b><span>가운데 버튼 누른 채 드래그</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="off"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="hl"/><path d="M20 -3 l-3 3 m3 -3 l3 3 M20 -3 v0" class="ln"/></svg></div><div><b>확대 / 축소</b><span>마우스 휠</span></div></li></ul>
     <ul class="guide-list guide-touch"><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><circle cx="27" cy="14" r="9" class="ringbg"/></svg></div><div><b>톡: 이동</b><span>바닥을 톡 터치</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><circle cx="27" cy="14" r="10" class="ringbg"/><path d="M27 4 A10 10 0 1 1 17 14" class="ringfg"/></svg></div><div><b>꾹: 눈 모으기</b><span>화면을 꾹 누르기</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><circle cx="27" cy="14" r="10" class="ringbg"/><path d="M27 4 A10 10 0 1 1 17 14" class="ringfg"/><rect x="4" y="46" width="16" height="5" rx="2.5" class="barbg"/><rect x="4" y="46" width="11" height="5" rx="2.5" class="barfg"/></svg></div><div><b>떼기: 던지기</b><span>눈덩이를 든 채 꾹 누르고, 떼면 던져요</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><path d="M6 10 H48 m-4 -4 l4 4 l-4 4 M10 6 l-4 4 l4 4" class="ln"/></svg></div><div><b>끌기: 카메라</b><span>한 손가락으로 끌기</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><circle cx="18" cy="38" r="6" class="hlc"/><circle cx="38" cy="18" r="6" class="hlc"/><path d="M12 44 l-6 6 m0 -5 v5 h5 M44 12 l6 -6 m0 5 v-5 h-5" class="ln"/></svg></div><div><b>두 손가락: 확대</b><span>두 손가락 벌리기 / 모으기</span></div></li></ul>
   </aside>
@@ -108,34 +97,36 @@
   "imports": {
     "three": "./lib/three.module.min.js",
     "three/addons/": "./lib/addons/",
-    "./js/abilities.js": "./js/abilities.js?v=20261203220357",
-    "./js/accessories.js": "./js/accessories.js?v=20261203220357",
-    "./js/analytics.js": "./js/analytics.js?v=20261203220357",
-    "./js/anim.js": "./js/anim.js?v=20261203220357",
-    "./js/birdcolors.js": "./js/birdcolors.js?v=20261203220357",
-    "./js/birdspeak.js": "./js/birdspeak.js?v=20261203220357",
-    "./js/campfire.js": "./js/campfire.js?v=20261203220357",
-    "./js/chat.js": "./js/chat.js?v=20261203220357",
-    "./js/config.js": "./js/config.js?v=20261203220357",
-    "./js/footprints.js": "./js/footprints.js?v=20261203220357",
-    "./js/imprints.js": "./js/imprints.js?v=20261203220357",
-    "./js/joinlog.js": "./js/joinlog.js?v=20261203220357",
-    "./js/main.js": "./js/main.js?v=20261203220357",
-    "./js/net.js": "./js/net.js?v=20261203220357",
-    "./js/outline.js": "./js/outline.js?v=20261203220357",
-    "./js/parts.js": "./js/parts.js?v=20261203220357",
-    "./js/pilelogic.js": "./js/pilelogic.js?v=20261203220357",
-    "./js/pixelstyle.js": "./js/pixelstyle.js?v=20261203220357",
-    "./js/remote.js": "./js/remote.js?v=20261203220357",
-    "./js/snowball.js": "./js/snowball.js?v=20261203220357",
-    "./js/snowman.js": "./js/snowman.js?v=20261203220357",
-    "./js/snowpiles.js": "./js/snowpiles.js?v=20261203220357",
-    "./js/sound.js": "./js/sound.js?v=20261203220357",
-    "./js/trees.js": "./js/trees.js?v=20261203220357",
-    "./js/whiteout.js": "./js/whiteout.js?v=20261203220357"
+    "./js/abilities.js": "./js/abilities.js?v=20261203222252",
+    "./js/accessories.js": "./js/accessories.js?v=20261203222252",
+    "./js/analytics.js": "./js/analytics.js?v=20261203222252",
+    "./js/anim.js": "./js/anim.js?v=20261203222252",
+    "./js/birdcolors.js": "./js/birdcolors.js?v=20261203222252",
+    "./js/birdspeak.js": "./js/birdspeak.js?v=20261203222252",
+    "./js/campfire.js": "./js/campfire.js?v=20261203222252",
+    "./js/chat.js": "./js/chat.js?v=20261203222252",
+    "./js/config.js": "./js/config.js?v=20261203222252",
+    "./js/footprints.js": "./js/footprints.js?v=20261203222252",
+    "./js/imprints.js": "./js/imprints.js?v=20261203222252",
+    "./js/joinlog.js": "./js/joinlog.js?v=20261203222252",
+    "./js/main.js": "./js/main.js?v=20261203222252",
+    "./js/net.js": "./js/net.js?v=20261203222252",
+    "./js/outline.js": "./js/outline.js?v=20261203222252",
+    "./js/parts.js": "./js/parts.js?v=20261203222252",
+    "./js/pilelogic.js": "./js/pilelogic.js?v=20261203222252",
+    "./js/pixelstyle.js": "./js/pixelstyle.js?v=20261203222252",
+    "./js/pixelui.js": "./js/pixelui.js?v=20261203222252",
+    "./js/remote.js": "./js/remote.js?v=20261203222252",
+    "./js/settings.js": "./js/settings.js?v=20261203222252",
+    "./js/snowball.js": "./js/snowball.js?v=20261203222252",
+    "./js/snowman.js": "./js/snowman.js?v=20261203222252",
+    "./js/snowpiles.js": "./js/snowpiles.js?v=20261203222252",
+    "./js/sound.js": "./js/sound.js?v=20261203222252",
+    "./js/trees.js": "./js/trees.js?v=20261203222252",
+    "./js/whiteout.js": "./js/whiteout.js?v=20261203222252"
   }
 }
   </script>
-  <script type="module" src="js/main.js?v=20261203220357"></script>
+  <script type="module" src="js/main.js?v=20261203222252"></script>
 </body>
 </html>
