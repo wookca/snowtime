@@ -20,7 +20,7 @@ import { JoinLog } from './joinlog.js';
 import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
-import { iconSVG, circleSVG, mountIcons, pixelizeAll, placeTag } from './pixelui.js';
+import { iconSVG, circleSVG, mountIcons, pixelizeAll, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
@@ -1816,10 +1816,11 @@ function myTagName() { const t = myLabel.firstChild; return t && t.nodeType === 
 const labelPos = new THREE.Vector3();
 function updateMyLabel() {
   if (!state.playing || !player.visible || !myTagName()) { myLabel.style.display = 'none'; return; }
-  labelPos.copy(player.position).setY(myTop() + 0.15 - (myTop() - 0.55) * (state.fall || 0)).project(camera);
+  // 내 이름표는 눈 모으기·던지기 게이지(머리 위 +0.45)보다 위에: 게이지 위치에서 게이지 반 높이 + 여백만큼 더 올림
+  labelPos.copy(player.position).setY(myTop() + 0.45 - (myTop() - 0.55) * (state.fall || 0)).project(camera);
   const visible = labelPos.z < 1 && Math.abs(labelPos.x) < 1.1 && Math.abs(labelPos.y) < 1.1;
   myLabel.style.display = visible ? '' : 'none';
-  if (visible) placeTag(myLabel, (labelPos.x * 0.5 + 0.5) * window.innerWidth, (-labelPos.y * 0.5 + 0.5) * window.innerHeight);
+  if (visible) placeTag(myLabel, (labelPos.x * 0.5 + 0.5) * window.innerWidth, (-labelPos.y * 0.5 + 0.5) * window.innerHeight - uiDot() * 4.5 - 3);
 }
 
 function setNetStatus(text) {

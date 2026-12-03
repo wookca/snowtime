@@ -329,7 +329,7 @@ export function placeTag(el, x, y) {
   const key = el.textContent + '|' + window.innerWidth;
   if (el.dataset.fit !== key) {
     el.style.width = '';
-    const u = uiDot();
+    const u = fontPixel(); // 이름표 도트 한 칸 (css/ui-styles.css 의 이름표는 --fp 단위)
     el.style.width = `${Math.ceil(el.getBoundingClientRect().width / u) * u}px`;
     el.dataset.fit = key;
   }

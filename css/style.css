@@ -1,5 +1,6 @@
 /* 픽셀 한글 글꼴: 갈무리14(본문, 15px 도트) · 갈무리11(작은 글씨, 12px 도트) — SIL 오픈 폰트 라이선스, fonts/Galmuri_OFL.md
    글자 크기는 --fp(폰트 한 점 크기, js/pixelui.js 가 계산) × 도트 수 → 어떤 화면 배율에서도 한 획 굵기가 고르게 */
+@font-face { font-family: "Galmuri9"; src: url("../fonts/Galmuri9.woff2") format("woff2"); font-display: swap; } /* 이름표 (10px 도트) */
 @font-face { font-family: "Galmuri14"; src: url("../fonts/Galmuri14.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11-Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; } /* 꾸미기 제목 */
@@ -549,15 +550,16 @@ html, body {
 }
 
 /* 눈 모으기 · 던지기 게이지: 포켓몬 체력바처럼 */
-.ring, .power {
-  width: 64px; height: calc(var(--fp) * 6 + var(--fp) * 4); padding: calc(var(--fp) * 2); overflow: visible;
-  background: #3b3750; border: 0; box-shadow: var(--px-out), inset 0 0 0 var(--fp) #fff;
+.ring, .power { /* 얇은 도트 게이지: 바깥 진한 선 한 칸 + 안쪽 3칸 (도트 한 칸 = --u) */
+  width: 52px; height: calc(var(--u) * 5); padding: var(--u); overflow: visible;
+  background: #3b3750; border: 0;
+  box-shadow: 0 calc(var(--u) * -1) 0 0 var(--ink), 0 var(--u) 0 0 var(--ink), calc(var(--u) * -1) 0 0 0 var(--ink), var(--u) 0 0 0 var(--ink);
 }
-.ring-fill, .power-fill { height: 100%; width: 0; background: #48a0f0; box-shadow: inset 0 var(--fp) 0 0 #9bd0ff; filter: none; transition: none; }
-.ring.paused .ring-fill { background: #9fb0c0; box-shadow: inset 0 var(--fp) 0 0 #d0dae3; }
-.power-fill { background: #ffcf3a; box-shadow: inset 0 var(--fp) 0 0 #fff0a8; }
-.power.max { box-shadow: var(--px-acc), inset 0 0 0 var(--fp) #fff; }
-.power.max .power-fill { background: var(--accent); box-shadow: inset 0 var(--fp) 0 0 var(--accent-hi); }
+.ring-fill, .power-fill { height: 100%; width: 0; background: #48a0f0; box-shadow: inset 0 var(--u) 0 0 #9bd0ff; filter: none; transition: none; }
+.ring.paused .ring-fill { background: #9fb0c0; box-shadow: inset 0 var(--u) 0 0 #d0dae3; }
+.power-fill { background: #ffcf3a; box-shadow: inset 0 var(--u) 0 0 #fff0a8; }
+.power.max { box-shadow: 0 calc(var(--u) * -1) 0 0 var(--accent), 0 var(--u) 0 0 var(--accent), calc(var(--u) * -1) 0 0 0 var(--accent), var(--u) 0 0 0 var(--accent); }
+.power.max .power-fill { background: var(--accent); box-shadow: inset 0 var(--u) 0 0 var(--accent-hi); }
 
 /* 조이스틱 (왼쪽 아래). 크기 = 도트 40칸 × 3배 × 설정 배율 */
 .joy {
