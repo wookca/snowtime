@@ -126,12 +126,13 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .hud-btn {{ {FR["hud"]} }}
 {b} .hud-btn:active {{ transform: translateY(var(--fu)); }}
 {b} .hud-icon.on {{ {FR["hudOn"]} }}
-{b} .hud-name {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
+{b} .hud-name {{ display: none !important; }} /* 왼쪽 위 내 이름: 안 보이게 (나중에 채널 표시 자리) */
+{b} .hud-name-old {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
 {b} .hud-btn.hud-icon {{ width: 42px; height: 42px; }}
 {b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
 {b} .chat-input {{ height: 42px; padding: 0 8px; }}
 @media (max-width: 520px) {{
-  {b} .hud-btn.hud-icon {{ width: 30px; height: 30px; --d: var(--fp); }} /* 폰: 아이콘 12칸 = 12px */
+  {b} .hud-btn.hud-icon {{ width: 30px; height: 30px; }} /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
   {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
   {b} .chat-input {{ height: 36px; padding: 0 6px; }}
 }}

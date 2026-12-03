@@ -42,12 +42,13 @@ body.uix .start-btn:disabled { border-style: solid; border-color: transparent; b
 body.uix .hud-btn { border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3); border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAQElEQVR42mNkgAItNYf/MPa1WwcYGZAlvv/8A8dwhegSyAqYGPAAFgYGBob7z97iVqGl5vD/2v2XcAyzkxGfawEekD5EOcO1SwAAAABJRU5ErkJggg==) 3 3 3 3 fill / calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; }
 body.uix .hud-btn:active { transform: translateY(var(--fu)); }
 body.uix .hud-icon.on { border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3); border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAN0lEQVR42mNkgAItNYf/MPa1WwcYGRgYGJjQJZD5jOgSyICJAQ/ALwmzHB1cu3WAkQnZdeiuBQDWoBJ+OifTtwAAAABJRU5ErkJggg==) 3 3 3 3 fill / calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; }
-body.uix .hud-name { border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3); border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAL0lEQVR42mNkgAItNYf/MPa1WwcYGZAlvv/8A8dwhegSyAqYGPAAvJJ47WTE51oAa/E8ejQpIe4AAAAASUVORK5CYII=) 3 3 3 3 fill / calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; padding: 0 8px; height: 42px; display: flex; align-items: center; }
+body.uix .hud-name { display: none !important; } /* 왼쪽 위 내 이름: 안 보이게 (나중에 채널 표시 자리) */
+body.uix .hud-name-old { border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3); border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAL0lEQVR42mNkgAItNYf/MPa1WwcYGZAlvv/8A8dwhegSyAqYGPAAvJJ47WTE51oAa/E8ejQpIe4AAAAASUVORK5CYII=) 3 3 3 3 fill / calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated; background: none; box-shadow: none; padding: 0 8px; height: 42px; display: flex; align-items: center; }
 body.uix .hud-btn.hud-icon { width: 42px; height: 42px; }
 body.uix .chat-send { width: 42px; height: 42px; flex-basis: 42px; }
 body.uix .chat-input { height: 42px; padding: 0 8px; }
 @media (max-width: 520px) {
-  body.uix .hud-btn.hud-icon { width: 30px; height: 30px; --d: var(--fp); } /* 폰: 아이콘 12칸 = 12px */
+  body.uix .hud-btn.hud-icon { width: 30px; height: 30px; } /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
   body.uix .chat-send { width: 36px; height: 36px; flex-basis: 36px; }
   body.uix .chat-input { height: 36px; padding: 0 6px; }
 }
