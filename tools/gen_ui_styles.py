@@ -61,12 +61,36 @@ def pill_bg(pal, fill, unit='--u', H=16):  # 높이 16칸: 글씨 위아래 여�
             f'{M} calc({cw} - {u}) top / calc(100% - {cw} * 2 + {u} * 2) {h} no-repeat; box-sizing: border-box; text-align: center;')
 
 # 상단 아이콘 버튼: 위 밝은 줄 + 아래 두꺼운 띠 (첨부 레퍼런스처럼 두께감). 슬라이스 위 3, 아래 5
-SNOW_BTN = ['...KKK...', '.KKHHHKK.', '.KCCCCCK.', 'KCCCCCCCK', 'KCCCCCCCK',          # 모서리 3계단으로 더 둥글게
-            'KEEEEEEEK', 'KDDDDDDDK', 'KDDDDDDDK', '.KDDDDDK.', '.KKDDDKK.', '...KKK...']  # 위 4, 아래 6 (두꺼운 띠)
-SNOW_BTN_DN = ['...KKK...', '.KKCCCKK.', '.KCCCCCK.', 'KCCCCCCCK', 'KCCCCCCCK',
-               'KCCCCCCCK', 'KCCCCCCCK', 'KEEEEEEEK', '.KDDDDDK.', '.KKDDDKK.', '...KKK...']
-SNOW = dict(K='#2a2640', H='#eef9ff', C='#c4e6fb', E='#94cbee', D='#6caedd')          # 눈·얼음 하늘색
-SNOW_ON = dict(K='#2a2640', H='#a8d6f4', C='#94cbee', E='#6caedd', D='#4f93c9')       # 켜진 버튼(기록 창 열림)
+# 윗면(밝은 하늘색)이 둥근 네모로 아래 띠 위에 얹힌 모양 → 명암 경계도 양 끝이 위로 둥글게 말려 올라감 (레퍼런스처럼)
+# 윗면 안쪽 테두리에 밝은 줄(H). 슬라이스: 위 4, 아래 7, 좌우 4
+SNOW_BTN = ['...KKK...',
+            '.KKHHHKK.',
+            '.KHCCCHK.',
+            'KHCCCCCHK',
+            'KHCCCCCHK',   # 가운데 (늘어나는 줄)
+            'KHCCCCCHK',
+            'KEHCCCHEK',
+            'KEECCCEEK',
+            'KEEEEEEEK',
+            'KEEEEEEEK',
+            '.KDDDDDK.',
+            '.KKDDDKK.',
+            '...KKK...']
+SNOW_BTN_DN = ['...KKK...',   # 눌림: 윗면이 내려와 띠가 얇아짐
+               '.KKEEEKK.',
+               '.KECCCEK.',
+               'KEHCCCHEK',
+               'KHCCCCCHK',
+               'KHCCCCCHK',
+               'KHCCCCCHK',
+               'KHCCCCCHK',
+               'KHCCCCCHK',
+               'KEHCCCHEK',
+               '.KECCCEK.',
+               '.KKEEEKK.',
+               '...KKK...']
+SNOW = dict(K='#2a2640', H='#f2faff', C='#c2e5fb', E='#80bbe9', D='#62a0d9')          # 눈·얼음 하늘색
+SNOW_ON = dict(K='#2a2640', H='#b5dcf6', C='#94cbee', E='#5f9fd8', D='#4a88c4')       # 켜진 버튼(기록 창 열림)
 
 # ── 색 ──
 K = '#2a2640'      # 선 (한 가지 색만)
@@ -105,9 +129,9 @@ FR = {
     'start': frame(R7_BTN('O', 'o', 'l'), P, (3, 3, 3, 3)),
     'startDn': frame(R7_DN('O', 'o', 'l'), P, (3, 3, 3, 3)),
     'startOff': frame(R7_BTN('L', 'g', 'L'), dict(P, L='#b9c4cf', g='#c9d2db'), (3, 3, 3, 3)),
-    'hud': frame(SNOW_BTN, SNOW, (4, 4, 6, 4), '--u'),
-    'hudDn': frame(SNOW_BTN_DN, SNOW, (4, 4, 6, 4), '--u'),
-    'hudOn': frame(SNOW_BTN_DN, SNOW_ON, (4, 4, 6, 4), '--u'),
+    'hud': frame(SNOW_BTN, SNOW, (4, 4, 8, 4), '--u'),
+    'hudDn': frame(SNOW_BTN_DN, SNOW, (4, 4, 8, 4), '--u'),
+    'hudOn': frame(SNOW_BTN_DN, SNOW_ON, (4, 4, 8, 4), '--u'),
     'flat': frame(R7('W'), P, (3, 3, 3, 3)),
     'flatS': frame(SMALL('W'), P, (2, 2, 2, 2)),
     # 캐릭터 위 이름표: 캐릭터보다 튀지 않게 작은 도트(--u)로
@@ -166,16 +190,16 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 /* 게임 중 위쪽 버튼 */
 {b} .hud-btn {{ {FR["hud"]} }}
 {b} .hud-btn:active {{ {FR["hudDn"]} }}
-{b} .hud-btn.hud-icon:active, {b} .hud-btn.hud-icon.on {{ padding-top: calc(var(--u) * 2); }} /* 누르면 아이콘도 같이 내려감 */
+{b} .hud-btn.hud-icon:active, {b} .hud-btn.hud-icon.on {{ padding-top: calc(var(--u) * 3); }} /* 누르면 아이콘도 같이 내려감 */
 {b} .hud-icon.on .pxi-svg .k {{ fill: {K}; }} {b} .hud-icon.on .pxi-svg .w {{ fill: #fff; }}
 {b} .hud-icon.on {{ {FR["hudOn"]} }}
 {b} .hud-name {{ display: none !important; }} /* 왼쪽 위 내 이름: 안 보이게 (나중에 채널 표시 자리) */
 {b} .hud-name-old {{ {FR["flat"]} padding: 0 8px; height: 42px; display: flex; align-items: center; }}
-{b} .hud-btn.hud-icon {{ width: 42px; height: 46px; }}
+{b} .hud-btn.hud-icon {{ width: 42px; height: 48px; }}
 {b} .chat-send {{ width: 42px; height: 42px; flex-basis: 42px; }}
 {b} .chat-input {{ height: 42px; padding: 0 8px; }}
 @media (max-width: 520px) {{
-  {b} .hud-btn.hud-icon {{ width: 30px; height: 33px; }} /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
+  {b} .hud-btn.hud-icon {{ width: 30px; height: 34px; }} /* 폰: 아이콘은 약 16px (도트 한 칸 --u) */
   {b} .chat-send {{ width: 36px; height: 36px; flex-basis: 36px; }}
   {b} .chat-input {{ height: 36px; padding: 0 6px; }}
 }}
