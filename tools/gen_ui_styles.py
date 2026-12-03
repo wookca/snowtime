@@ -209,6 +209,12 @@ NOTCH = ('polygon(var(--fu) 0, calc(100% - var(--fu)) 0, calc(100% - var(--fu)) 
 
 PILL_TAG = pill_bg(P, 'W')   # 캐릭터 위 이름표: 양옆 반원
 PILL_ME = pill_bg(P, 'O')
+TAB_OFF = '#cfdae6'   # 고르지 않은 탭: 칸 색(F)보다 한 톤 어둡게
+TOP_LINE = png(['..KKK..', '.K...K.', 'K.....K', 'K.....K'], dict(K=K))            # 탭 줄 위쪽 테두리 (안은 비움)
+BOTTOM_BOX = png(['KFFFFFK', 'KFFFFFK', 'KFFFFFK', '.KFFFK.', '..KKK..'], dict(K=K, F=F))  # 칸 아래쪽 (위는 열림)
+TOP_NOTCH = ('polygon(calc(var(--fu) * 2) 0, calc(100% - var(--fu) * 2) 0, calc(100% - var(--fu) * 2) var(--fu), calc(100% - var(--fu)) var(--fu), '
+             'calc(100% - var(--fu)) calc(var(--fu) * 2), 100% calc(var(--fu) * 2), 100% 100%, 0 100%, 0 calc(var(--fu) * 2), var(--fu) calc(var(--fu) * 2), '
+             'var(--fu) var(--fu), calc(var(--fu) * 2) var(--fu))')
 b = 'body.uix'
 css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (직접 고치지 말고 생성기를 고칠 것) */
 /* 꾸미기 창 */
@@ -217,11 +223,26 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .select-panel h1 {{ font-family: "Galmuri11", sans-serif; font-size: 22px; font-weight: 700; line-height: 1.2; margin: 0; color: {K}; }}
 {b} .select-panel .sub {{ font-family: "Galmuri11", sans-serif; font-size: 14px; margin: 4px 0 14px; color: #607080; }}
 {b} .name-row label, {b} .palette-label {{ color: #607080; }}
-{b} .slot-tabs {{ padding-left: calc(var(--fu) * 3); gap: var(--fu); }}
-{b} .slot-tab {{ margin: 0; padding: 6px 12px; border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) var(--fu) calc(var(--fu) * 3); background: none; box-shadow: none; color: #8a98a8; }}
+/* 탭: 아이템 칸 윗부분에 붙은 한 줄 (레퍼런스 IMG_4370) — 고른 탭은 칸과 같은 색으로 이어지고, 나머지 탭은 한 톤 어둡게 파인 칸 */
+{b} .slot-tabs {{ position: relative; display: flex; align-items: stretch; gap: 0; padding: 0; margin: 0;
+  background: {TAB_OFF}; box-shadow: inset 0 calc(var(--fu) * -1) 0 0 {K};
+  clip-path: {TOP_NOTCH}; }}
+{b} .slot-tabs::after {{ content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  border-style: solid; border-color: transparent; border-width: calc(var(--fu) * 3) calc(var(--fu) * 3) 0 calc(var(--fu) * 3);
+  border-image: {TOP_LINE} 3 3 0 3 / calc(var(--fu) * 3) calc(var(--fu) * 3) 0 calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated; }}
+{b} .slot-tab {{ flex: 1 1 0; min-width: 0; margin: 0; border: 0; box-shadow: none; background: {TAB_OFF}; color: #74859a;
+  padding: calc(var(--fu) * 2 + 5px) 4px 6px; border-bottom: var(--fu) solid {K}; }}
+{b} .slot-tab + .slot-tab, {b} .slot-tab + .look-dice {{ border-left: var(--fu) solid {K}; }}
 {b} .slot-tab:hover {{ color: {K}; }}
-{b} .slot-tab.active {{ {FR["tab"]} margin-bottom: calc(var(--fu) * -1); padding-bottom: 6px; color: {K}; }}
-{b} .cards {{ {FR["box"]} margin: 0 0 12px; padding: 10px; }}
+{b} .slot-tab.active {{ background: {F}; color: {K}; border-bottom-color: transparent; }}
+{b} .look-dice {{ flex: 0 0 auto; width: 44px; height: auto; margin: 0; align-self: stretch; background: {TAB_OFF}; border: 0; border-bottom: var(--fu) solid {K};
+  padding: calc(var(--fu) * 2) 0 0; display: flex; align-items: center; justify-content: center; }}
+{b} .look-dice:hover {{ background: #d3deea; }}
+{b} .look-dice.off {{ cursor: default; }} {b} .look-dice.off:hover {{ background: {TAB_OFF}; }}
+{b} .look-dice.off .pxi-svg {{ visibility: hidden; }}
+{b} .cards {{ border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3);
+  border-image: {BOTTOM_BOX} 0 3 3 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 3) calc(var(--fu) * 3) / 0 stretch; image-rendering: pixelated;
+  background: none; box-shadow: none; margin: 0 0 12px; padding: 10px; }}
 {b} .card {{ {FR["item"]} width: 52px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; }}
 {b} .card .thumb {{ width: 40px; height: 40px; }}
 {b} .card:active:not(.locked) {{ transform: translateY(var(--fu)); }}
@@ -244,7 +265,6 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
   {b} .select-panel {{ padding: calc(var(--fu) * 5) calc(var(--fu) * 4) calc(var(--fu) * 4); }}
   {b} .select-panel h1 {{ font-size: 20px; }}
   {b} .select-panel .sub {{ font-size: 13px; margin-bottom: 12px; }}
-  {b} .slot-tab {{ padding: 6px 4px; }}
   {b} .chip {{ width: 20px; height: 20px; }}
   {b} .palette {{ gap: 4px; }}
   {b} .cards {{ padding: 8px 6px; }}

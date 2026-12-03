@@ -568,7 +568,7 @@ function buildLookUI() {
 function renderCards() {
   document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
   const dice = document.querySelector('.look-dice');
-  if (dice) dice.style.visibility = activeSlot === 'color' ? 'visible' : 'hidden'; // 자리는 그대로 두고 숨김 → 탭 폭이 안 흔들림
+  if (dice) { dice.classList.toggle('off', activeSlot !== 'color'); dice.disabled = activeSlot !== 'color'; } // 칸은 그대로 두고 그림만 숨김 → 탭 폭이 안 흔들림
   const wrap = $('cards');
   wrap.innerHTML = '';
   wrap.classList.toggle('first', activeSlot === TABS[0].id);
