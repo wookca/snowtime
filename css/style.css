@@ -1,11 +1,12 @@
 /* 픽셀 한글 글꼴: 갈무리14(본문, 15px 도트) · 갈무리11(작은 글씨, 12px 도트) — SIL 오픈 폰트 라이선스, fonts/Galmuri_OFL.md
    글자 크기는 --fp(폰트 한 점 크기, js/pixelui.js 가 계산) × 도트 수 → 어떤 화면 배율에서도 한 획 굵기가 고르게 */
 @font-face { font-family: "Galmuri14"; src: url("../fonts/Galmuri14.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11-Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; } /* 꾸미기 제목 */
 :root {
-  --fp: 1px;
+  --fp: 1px; --fu: 3px; /* 창 테두리 도트 (js/pixelui.js) */
   --f-body: calc(var(--fp) * 15); --f-big: calc(var(--fp) * 30); --f-small: calc(var(--fp) * 12);
-  --ink: #2a2640; --paper: #fbfaf3; --paper2: #eef3f8; --frame: #9cc3e8; --accent: #f26b1d; --accent-hi: #ff9a52; --accent-lo: #c24f10;
+  --ink: #2a2640; --paper: #f7f9fc; --paper2: #e9eff6; --frame: #9cc3e8; --accent: #f26b1d; --accent-hi: #ff9a52; --accent-lo: #c24f10;
   --b: calc(var(--fp) * 2); /* 도트 테두리 굵기 */
 }
 * { box-sizing: border-box; }

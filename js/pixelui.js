@@ -19,10 +19,17 @@ export function uiDot() {
   const target = window.innerWidth <= 520 ? 1.34 : 2;
   return Math.max(1, Math.round(dpr * target)) / dpr;
 }
+// 창·버튼 테두리 도트 한 칸: 큰 화면 약 3px, 폰 약 2px
+export function frameDot() {
+  const dpr = window.devicePixelRatio || 1;
+  const target = window.innerWidth <= 520 ? 2 : 3;
+  return Math.max(1, Math.round(dpr * target)) / dpr;
+}
 function applyFontPixel() {
   const st = document.documentElement.style;
   st.setProperty('--fp', `${fontPixel()}px`);
   st.setProperty('--u', `${uiDot()}px`);
+  st.setProperty('--fu', `${frameDot()}px`);
 }
 applyFontPixel();
 window.addEventListener('resize', applyFontPixel);
