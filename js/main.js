@@ -32,7 +32,8 @@ const CHAR_HEIGHT = 1.3;          // 캐릭터 키 (월드 단위)
 const MOVE_SPEED = 4.2;           // 초당 이동 거리
 const TURN_SPEED = 10;            // 방향 전환 속도
 const GATHER_TIME = 1.0;          // 눈 모으는 시간(초)
-const CAM_DIST = 15, CAM_DIST_MIN = 10, CAM_DIST_MAX = 26; // 캐릭터와 카메라 거리 (너무 가까이 확대되지 않게 최소 10)
+// 캐릭터와 카메라 거리: 처음엔 가장 먼 거리(26)에서 시작, 확대는 18까지만 (예전 확대 폭 16 → 절반 8)
+const CAM_DIST = 26, CAM_DIST_MIN = 18, CAM_DIST_MAX = 26;
 const CAM_PITCH = 0.62, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안)
 
 // 캐릭터: 눈새 하나 (선택창에서는 캐릭터 대신 악세사리를 고름: js/accessories.js)
@@ -1086,6 +1087,28 @@ function updateAimPreview() {
   aimRing.visible = true;
 }
 
+// 꾸미기 창: 패널 바깥 빈 화면을 끌면 카메라가 눈새 둘레를 돎 (좌우: 회전, 위아래: 높이)
+// 패널(탭·카드·버튼) 위에서는 원래대로 누르기만
+let selYaw = 0, selTilt = 0.42, selDrag = null;
+{
+  const selEl = $('select');
+  selEl.addEventListener('pointerdown', (e) => {
+    if (e.target !== selEl) return;
+    selDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    selEl.setPointerCapture(e.pointerId);
+    selEl.classList.add('dragging');
+  });
+  selEl.addEventListener('pointermove', (e) => {
+    if (!selDrag || e.pointerId !== selDrag.id) return;
+    selYaw -= (e.clientX - selDrag.x) * 0.008;
+    selTilt = THREE.MathUtils.clamp(selTilt + (e.clientY - selDrag.y) * 0.004, 0.05, 1.1);
+    selDrag.x = e.clientX; selDrag.y = e.clientY;
+  });
+  const endSel = (e) => { if (selDrag && e.pointerId === selDrag.id) { selDrag = null; selEl.classList.remove('dragging'); } };
+  selEl.addEventListener('pointerup', endSel);
+  selEl.addEventListener('pointercancel', endSel);
+}
+
 // 마우스 휠: 줌
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
@@ -1396,9 +1419,9 @@ function updateCamera(dt, time) {
     const frac = Math.min(1, top / H);
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = THREE.MathUtils.clamp(CHAR_HEIGHT / (2 * tanHalf * 0.36 * frac), 4, 16);
-    const a = state.camYaw;
+    const a = state.camYaw + selYaw; // 꾸미기 창에서 끌어 돌린 만큼 더해서
     preview.position.set(anchor.x, 0, anchor.z);
-    camPos.set(anchor.x + Math.sin(a) * dist, CHAR_HEIGHT * 0.5 + dist * 0.42, anchor.z + Math.cos(a) * dist);
+    camPos.set(anchor.x + Math.sin(a) * dist, CHAR_HEIGHT * 0.5 + dist * selTilt, anchor.z + Math.cos(a) * dist);
     const k = 1 - Math.exp(-dt * 4);
     camera.position.lerp(camPos, k);
     lookAt.lerp(tmp.set(anchor.x, CHAR_HEIGHT * 0.5, anchor.z), k);
@@ -1406,7 +1429,7 @@ function updateCamera(dt, time) {
     // (불러둔 모델은 다른 플레이어 표시에도 복제해 쓰니 모델 자체는 건드리지 않고, 내 몸 그룹만 숨김)
     body.visible = preview.children.length === 0;
     // 살짝 옆을 보며 좌우로 천천히 돌고, 바뀔 때 폴짝
-    preview.rotation.y = a + 0.4 + Math.sin(time * 0.7) * 0.35;
+    preview.rotation.y = state.camYaw + 0.4 + Math.sin(time * 0.7) * (selDrag ? 0 : 0.35); // 끄는 동안은 흔들지 않음
     previewPopT += dt;
     const u = Math.min(1, previewPopT / 0.35);
     preview.position.y = Math.sin(Math.PI * u) * 0.25;
@@ -1858,7 +1881,7 @@ async function init() {
   $('nameInput').value = savedName();
   if (state.online) {
     snowPiles.clear(); // 온라인: 눈무더기는 서버 목록으로만 (로딩 화면이 걷히기 전이라 안 보임)
-    $('select').querySelector('.sub').textContent = '닉네임을 정하고, 눈새를 꾸며 주세요';
+    $('select').querySelector('.sub').textContent = '닉네임을 정하고, 눈새를 꾸며 주세요 · 위쪽 화면을 끌면 돌려 볼 수 있어요';
   }
 
   try {
