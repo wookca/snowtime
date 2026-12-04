@@ -117,8 +117,8 @@ shadowCatcher.rotation.x = -Math.PI / 2;
 shadowCatcher.position.y = 0.003;
 shadowCatcher.receiveShadow = true;
 scene.add(shadowCatcher);
-const footprints = new Footprints(scene);
-const imprints = new Imprints(scene, renderer); // 넘어진 자리에 남는 눈새 모양 자국
+const footprints = new Footprints(scene, NIGHT.footprint);
+const imprints = new Imprints(scene, renderer, NIGHT.footprint); // 넘어진 자리에 남는 눈새 모양 자국
 const snowPiles = new SnowPiles(scene); // 바닥 눈무더기 (클릭하면 걸어가서 바로 눈덩이를 집음)
 const campfire = new Campfire(scene); // 큰 숲 한가운데 모닥불 (큰 숲에서만 보임)
 snowPiles.blocked = (p) => campfire.inMeltZone(p, 0.8);
@@ -140,7 +140,7 @@ scene.add(outer);
 // 경계 표시 (은은한 선)
 const edge = new THREE.Mesh(
   new THREE.RingGeometry(WORLD_RADIUS - 0.12, WORLD_RADIUS, 128),
-  new THREE.MeshBasicMaterial({ color: 0xc9d6e3, transparent: true, opacity: 0.8 })
+  new THREE.MeshBasicMaterial({ color: NIGHT.edgeLine, transparent: true, opacity: 0.8 })
 );
 edge.rotation.x = -Math.PI / 2;
 edge.position.y = 0.005;

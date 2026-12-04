@@ -14,6 +14,11 @@ export const NIGHT = {
   moonLight: 0xfff0c8,    // 달빛: 은은한 노란기 도는 흰색
   moonAz: Math.PI,        // 달 방위 (세상 기준, atan2(x, z)). π = -z 쪽. 입장하면 이쪽을 보며 시작 (main.js pickSpawn)
   moonEl: D(4.0),         // 달 높이 (수평선 위 각도)
+  // 조명을 안 받는 색(발자국·선)은 밤 바닥 밝기에 맞춰 직접 어둡게.
+  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#8b8ea3, 스크린샷에서 측정)에 그대로 곱함
+  footprint: 0x53668f,    // 발자국·넘어진 자국 (낮 #8fb0de)
+  pileLine: 0x5f6886,     // 눈무더기 외곽선 (낮 #a9b9d3)
+  edgeLine: 0x747b93,     // 맵 경계선 (낮 #c9d6e3)
 };
 
 const R = 160;              // 하늘 구 반지름 (카메라 far 200 안)
@@ -115,81 +120,96 @@ function makeStars(rnd) {
   return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 1, sizeAttenuation: false, fog: false, depthTest: false, depthWrite: false, toneMapped: false }));
 }
 
-// ── 산맥 한 줄: 뾰족한 봉우리를 이어 붙인 능선 → 아래로 내린 띠
-//    봉우리마다 왼쪽 면은 달빛 받는 밝은 면, 오른쪽 면은 그늘. 높은 봉우리 꼭대기엔 눈(도트 경계)
-function makeRange(rnd, o) {
-  // 1) 큰 봉우리·골짜기 번갈아
-  const coarse = [];
-  const n = o.peaks;
-  for (let i = 0; i < n * 2; i++) {
-    const a = (i + (rnd() - 0.5) * 0.5) / (n * 2) * Math.PI * 2;
-    const peak = i % 2 === 0;
-    let e = peak ? o.peakLo + rnd() * (o.peakHi - o.peakLo) : o.valLo + rnd() * (o.valHi - o.valLo);
-    if (peak && o.lowAround !== undefined) { // 달 근처는 봉우리를 낮춰 달이 가려지지 않게
-      const da = Math.abs(Math.atan2(Math.sin(a - o.lowAround), Math.cos(a - o.lowAround)));
-      if (da < D(9)) e = Math.min(e, o.peakLo + (o.peakHi - o.peakLo) * 0.35 * (da / D(9)) + D(0.3));
-    }
-    coarse.push({ a, e, peak });
+// ── 산맥: 진짜 입체 산(높이 지도)을 멀리 둘러 세우고 면마다 빛을 받게 함
+//    (레퍼런스처럼 큰 면 단위로 밝은 면/그늘 면이 나뉘고, 능선이 비스듬히 흘러내림)
+//    - 높이: 끝이 뾰족한 '능선 노이즈'를 겹쳐 봉우리·능선을 만듦
+//    - 색: 면의 기울기로 밝기 3단계(바이어 도트로 섞음), 높고 완만한 곳은 눈, 가파른 곳은 바위
+//    - 멀수록 어둡고 대비가 적게: 색은 전부 밤 안개 쪽으로 눌러 둠
+function hash3(i, j, k) {
+  let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y, period, seed) { // x 방향은 한 바퀴(period 칸)마다 이어짐
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const w = (i) => ((i % period) + period) % period;
+  const a = hash3(w(xi), yi, seed), b = hash3(w(xi + 1), yi, seed);
+  const c = hash3(w(xi), yi + 1, seed), d = hash3(w(xi + 1), yi + 1, seed);
+  return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+}
+function ridged(u, v, cells, seed) { // 0~1, 날카로운 능선
+  let sum = 0, amp = 1, norm = 0, prev = 1;
+  for (let o = 0; o < 5; o++) {
+    const f = 1 << o;
+    const n = 1 - Math.abs(vnoise(u * cells * f, v * cells * f * 0.5, cells * f, seed + o) * 2 - 1);
+    const r = n * n * (0.4 + 0.6 * prev); // 높은 곳에서만 잔 능선이 살아남음
+    sum += r * amp; norm += amp; prev = r; amp *= 0.5;
   }
-  // 2) 사이를 잘게 나눠 들쭉날쭉하게 (중점 변위)
-  const pts = []; // {a, e, pk: 이 구간이 속한 봉우리}
-  for (let i = 0; i < coarse.length; i++) {
-    const A = coarse[i], B = coarse[(i + 1) % coarse.length];
-    const bA = B.a + (i + 1 === coarse.length ? Math.PI * 2 : 0);
-    const pk = A.peak ? { a: A.a, e: A.e } : { a: bA, e: B.e };
-    let seg = [{ a: A.a, e: A.e }, { a: bA, e: B.e }];
-    for (let lv = 0; lv < 4; lv++) {
-      const nx = [seg[0]];
-      for (let k = 0; k < seg.length - 1; k++) {
-        const p0 = seg[k], p1 = seg[k + 1], w = p1.a - p0.a;
-        nx.push({ a: (p0.a + p1.a) / 2 + (rnd() - 0.5) * w * 0.25, e: (p0.e + p1.e) / 2 + (rnd() - 0.5) * w * o.rough }, p1);
-      }
-      seg = nx;
+  return sum / norm;
+}
+function makeRange(o) {
+  const NU = o.cols, NV = o.rows;
+  const pos = [];
+  const H = (iu, iv) => {
+    const u = iu / NU, v = iv / NV;
+    const az = u * Math.PI * 2;
+    const r = ridged(u, v * o.depthCells, o.cells, o.seed);
+    let f = Math.pow(Math.max(0, r - o.lo) / (o.hi - o.lo), o.sharp);
+    f = f / (0.6 + 0.4 * f); // 꼭대기를 평평하게 자르지 않고 부드럽게 눌러서 뾰족함 유지
+    f *= Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.15)), 0.6); // 앞·뒤 가장자리는 낮게
+    const da = Math.abs(Math.atan2(Math.sin(az - NIGHT.moonAz), Math.cos(az - NIGHT.moonAz)));
+    f *= 1 - o.moonDip * Math.exp(-(da / D(8)) * (da / D(8))); // 달 바로 아래는 낮게
+    return o.base + (o.top - o.base) * f;
+  };
+  const grid = [];
+  for (let iv = 0; iv <= NV; iv++) {
+    const d = o.near + (o.far - o.near) * iv / NV;
+    for (let iu = 0; iu <= NU; iu++) {
+      const az = iu / NU * Math.PI * 2;
+      grid.push([Math.sin(az) * d, H(iu % NU, iv), Math.cos(az) * d]);
     }
-    for (let k = 0; k < seg.length - 1; k++) pts.push({ a0: seg[k].a, e0: seg[k].e, a1: seg[k + 1].a, e1: seg[k + 1].e, pk });
   }
-  // 3) 구간마다 능선 두 점 + 바닥 두 점 → 삼각형 둘
-  const pos = [], attr = []; // attr: el, top, dAz(봉우리 기준 방위), pkEl
-  const P = (a, e) => [Math.cos(e) * Math.sin(a) * R, Math.sin(e) * R, Math.cos(e) * Math.cos(a) * R];
-  const base = D(-30);
-  for (const s of pts) {
-    const v = [[s.a0, s.e0, s.e0], [s.a1, s.e1, s.e1], [s.a0, base, s.e0], [s.a1, base, s.e1]];
-    for (const k of [0, 2, 1, 1, 2, 3]) {
-      const [a, e, top] = v[k];
-      pos.push(...P(a, e));
-      attr.push(e, top, a - s.pk.a, s.pk.e);
-    }
+  const at = (iu, iv) => grid[iv * (NU + 1) + iu];
+  for (let iv = 0; iv < NV; iv++) for (let iu = 0; iu < NU; iu++) {
+    const a = at(iu, iv), b = at(iu + 1, iv), c = at(iu, iv + 1), e = at(iu + 1, iv + 1);
+    pos.push(...a, ...c, ...b, ...b, ...c, ...e);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('info', new THREE.Float32BufferAttribute(attr, 4));
+  g.computeVertexNormals(); // 꼭짓점을 안 나눠 써서 면마다 평평한 빛
   const m = skyMat(/* glsl */`
-    attribute vec4 info; varying vec4 vInfo;
-    void main() { vInfo = info; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, /* glsl */`
-    uniform vec3 uLit, uShade, uSnowLit, uSnowShade, uHaze;
-    uniform vec4 uSnow;   // x: 눈 시작 높이, y: 눈 덮이는 깊이(최대), z: 아래 안개 시작, w: 안개 끝
-    varying vec4 vInfo;
+    varying vec3 vN; varying vec3 vP;
+    void main() { vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, /* glsl */`
+    uniform vec3 uRock0, uRock1, uRock2, uSnow0, uSnow1, uSnow2, uHaze, uLight;
+    uniform vec4 uP;   // x: 눈 시작 높이, y: 눈 경계 폭, z: 안개 시작 각, w: 안개 끝 각
+    varying vec3 vN; varying vec3 vP;
     ${BAYER}
     void main() {
-      float el = vInfo.x, top = vInfo.y, dAz = vInfo.z, pkEl = vInfo.w;
-      // 봉우리에서 오른쪽 아래로 비스듬히 내려가는 능선 기준 왼쪽 = 밝은 면
-      bool lit = dAz < (pkEl - el) * 0.32;
-      // 눈: 높은 곳일수록 깊게, 골짜기 줄무늬(sin)로 들쭉날쭉, 경계는 도트
-      float depth = uSnow.y * clamp((top - uSnow.x) / uSnow.y, 0.0, 1.0) * (0.45 + 0.55 * sin(dAz * 300.0 + pkEl * 90.0));
-      float snowV = depth > 0.0 ? (depth - (top - el)) / ${D(0.9).toFixed(4)} + 0.5 : 0.0;
-      bool snow = step(dither(), clamp(snowV, 0.0, 1.0)) > 0.5;
-      vec3 col = snow ? (lit ? uSnowLit : uSnowShade) : (lit ? uLit : uShade);
-      // 아래쪽은 안개 속으로 (도트로 섞임)
-      float h = smoothstep(uSnow.z, uSnow.w, el);
-      if (step(dither(), h) > 0.5) col = uHaze;
+      vec3 n = normalize(vN);
+      if (n.y < 0.0) n = -n;
+      float lit = clamp(dot(n, uLight) * 0.5 + 0.5, 0.0, 1.0);          // 0 그늘 ~ 1 밝은 면
+      // 밝기 3단계: 면 하나는 거의 한 색으로, 단계 경계 근처의 면만 도트로 섞음 (레퍼런스처럼 면이 또렷하게)
+      float x = clamp((lit - 0.2) / 0.7, 0.0, 0.999) * 3.0;
+      float L = min(2.0, floor(x) + step(dither(), smoothstep(0.3, 0.7, fract(x))));
+      // 눈: 높을수록, 완만할수록 (가파른 바위벽엔 눈이 안 붙음). 경계는 도트
+      float snowV = (vP.y - uP.x) / uP.y + (n.y - 0.62) * 3.0;
+      bool snow = step(dither(), clamp((snowV - 0.5) * 2.5 + 0.5, 0.0, 1.0)) > 0.5; // 경계만 살짝 도트
+      vec3 col = snow ? (L < 0.5 ? uSnow0 : L < 1.5 ? uSnow1 : uSnow2)
+                      : (L < 0.5 ? uRock0 : L < 1.5 ? uRock1 : uRock2);
+      float el = atan(vP.y, length(vP.xz));
+      if (step(dither(), smoothstep(uP.z, uP.w, el)) > 0.5) col = uHaze; // 아래쪽은 안개 속으로
       gl_FragColor = vec4(col, 1.0);
       ${COLOR_OUT}
     }`, {
-    uLit: { value: new THREE.Color(o.lit) }, uShade: { value: new THREE.Color(o.shade) },
-    uSnowLit: { value: new THREE.Color(o.snowLit) }, uSnowShade: { value: new THREE.Color(o.snowShade) },
+    uRock0: { value: new THREE.Color(o.rock[0]) }, uRock1: { value: new THREE.Color(o.rock[1]) }, uRock2: { value: new THREE.Color(o.rock[2]) },
+    uSnow0: { value: new THREE.Color(o.snow[0]) }, uSnow1: { value: new THREE.Color(o.snow[1]) }, uSnow2: { value: new THREE.Color(o.snow[2]) },
     uHaze: { value: new THREE.Color(o.haze) },
-    uSnow: { value: new THREE.Vector4(o.snowFrom, o.snowDepth, o.hazeFrom, o.hazeTo) },
+    uLight: { value: new THREE.Vector3(-0.9, 0.42, 0.12).normalize() }, // 왼쪽 위에서 비스듬히 오는 달빛 → 능선 왼쪽 면 밝고 오른쪽 면 그늘
+    uP: { value: new THREE.Vector4(o.snowY, o.snowW, o.hazeFrom, o.hazeTo) },
   });
+  m.depthTest = true; m.depthWrite = true; // 산끼리는 앞뒤를 가려야 함 (맵 안 물체보다 훨씬 멀어서 안 겹침)
+  m.side = THREE.FrontSide;
   return new THREE.Mesh(g, m);
 }
 
@@ -198,17 +218,17 @@ export function createNightSky(scene) {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const group = new THREE.Group();
   const glow = makeGlow(), stars = makeStars(rnd), moon = makeMoon();
-  // 뒤 산맥: 높고 가장 멀어서 하늘색에 거의 녹음 (먼 나무가 안개로 어두워지는 것과 같은 방향)
-  const back = makeRange(rnd, {
-    peaks: 28, peakLo: D(0.6), peakHi: D(4.2), valLo: D(-1.6), valHi: D(0.4), rough: 0.8, lowAround: NIGHT.moonAz,
-    lit: 0x202852, shade: 0x1c234b, snowLit: 0x39446f, snowShade: 0x2c3664, haze: 0x1b2249,
-    snowFrom: D(0.3), snowDepth: D(2.3), hazeFrom: D(-0.8), hazeTo: D(-3.4),
+  // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
+  const back = makeRange({
+    seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
+    rock: [0x1c234b, 0x212953, 0x262f5b], snow: [0x2c3665, 0x36416f, 0x434e7e], haze: 0x1b2249,
+    snowY: -1, snowW: 6, hazeFrom: D(-0.6), hazeTo: D(-3.6),
   });
-  // 앞 산맥: 낮고 조금 더 진함. 눈도 안개 속이라 은은하게만
-  const front = makeRange(rnd, {
-    peaks: 34, peakLo: D(-1.6), peakHi: D(1.8), valLo: D(-4.2), valHi: D(-2.4), rough: 0.85, lowAround: NIGHT.moonAz,
-    lit: 0x1b2248, shade: 0x171e41, snowLit: 0x323c68, snowShade: 0x272f5a, haze: NIGHT.sky,
-    snowFrom: D(-1.1), snowDepth: D(2.0), hazeFrom: D(-3.0), hazeTo: D(-6.0),
+  // 앞 산맥: 낮고 조금 더 진함
+  const front = makeRange({
+    seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0.35,
+    rock: [0x161d40, 0x1a2147, 0x1f274f], snow: [0x262f5a, 0x2d3764, 0x353f6d], haze: NIGHT.sky,
+    snowY: -6, snowW: 5, hazeFrom: D(-3.0), hazeTo: D(-6.0),
   });
   // 그리는 순서: 하늘빛 → 별 → 달 → 뒤 산 → 앞 산 → (바깥 눈밭 -20) → 맵 안 (0)
   [glow, stars, moon, back, front].forEach((o, i) => { o.renderOrder = -30 + i; o.frustumCulled = false; group.add(o); });

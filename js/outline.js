@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NIGHT } from './night.js';
 
 // ─────────────────────────────────────────────
 // 만화 외곽선 (화면 공간 방식)
@@ -85,7 +86,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
     thickness: { value: 2 },
     depthThreshold: { value: 0.06 },
     color: { value: new THREE.Color(0x1b1726) }, // 바깥선: 아주 진한 남보라 (도트 그림 느낌)
-    softColor: { value: new THREE.Color(0xa9b9d3) }, // 눈무더기 선: 내리는 눈 가장자리가 화면에 실제로 보이는 밝은 회색 (스크린샷에서 측정)
+    softColor: { value: new THREE.Color(NIGHT.pileLine) }, // 눈무더기 선: 바닥보다 한 단계 짙은 색 (밤 조명에 맞춤, night.js)
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
