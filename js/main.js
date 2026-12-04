@@ -24,7 +24,7 @@ import { iconSVG, circleSVG, mountIcons, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { mergeModel } from './merge.js';
-import { NIGHT, createNightSky } from './night.js';
+import { NIGHT, createNightSky, fadeOuter } from './night.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
 import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
 const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
@@ -40,7 +40,7 @@ const TURN_SPEED = 10;            // 방향 전환 속도
 const GATHER_TIME = 1.0;          // 눈 모으는 시간(초)
 // 캐릭터와 카메라 거리: 처음엔 가장 먼 거리(26)에서 시작, 확대는 18까지만 (예전 확대 폭 16 → 절반 8)
 const CAM_DIST = 26, CAM_DIST_MIN = 18, CAM_DIST_MAX = 26;
-const CAM_PITCH = 0.62, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안)
+const CAM_PITCH = 0.36, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안). 0.36: 화면 위쪽에 나무 너머 밤하늘·달이 보이는 각도 (예전 0.62)
 
 // 캐릭터: 눈새 하나 (선택창에서는 캐릭터 대신 악세사리를 고름: js/accessories.js)
 // glb: Y-up, 얼굴(부리) +Z, 단위 cm, 키 400 → unitScale 로 CHAR_HEIGHT 에 맞춤
@@ -79,7 +79,7 @@ const scene = new THREE.Scene();
 // 밤: 남색 하늘 + 보름달 (js/night.js). 안개도 하늘색과 같게 → 먼 눈밭이 밤하늘로 녹아듦
 const SKY = new THREE.Color(NIGHT.sky);
 scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, FADE_NEAR, FADE_FAR); // 화면 위쪽 먼 눈밭은 밤하늘 색으로 완전히 녹아 하늘처럼 보임 (외곽선도 같은 거리에서 옅어짐)
+scene.fog = new THREE.Fog(SKY, FADE_NEAR, FADE_FAR); // 외곽선도 같은 거리에서 옅어짐
 const nightSky = createNightSky(scene);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
@@ -105,7 +105,6 @@ const ground = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 })
 );
 ground.rotation.x = -Math.PI / 2;
-ground.renderOrder = -20; // 달·별(-10)보다 먼저 그림 → 달이 먼 눈밭 위로 보임
 scene.add(ground);
 // 눈 위 그림자: 보통 그림자(검정 000000을 살짝 얹은 회색)에서 파랑(B)만 올린 색.
 // 흰 바닥 바로 위에 그림자만 그리는 판을 깔아, 그림자 진 곳만 물들임. 결과 ≈ 회색 그림자 + 파랑
@@ -132,6 +131,10 @@ const outer = new THREE.Mesh(
 );
 outer.rotation.x = -Math.PI / 2;
 outer.position.y = -0.01;
+outer.renderOrder = -20; // 달·별(-10)보다 먼저 → 나무 고리 너머 하늘처럼 녹은 눈밭 위에 달이 뜸
+// 나무 고리 너머 눈밭은 밤하늘 색으로 녹아듦 → 화면 위쪽이 하늘이 됨 (js/night.js)
+const SKY_FADE = [24, 40]; // 맵 경계에서 이만큼 바깥부터 ~ 여기까지
+const setOuterFade = fadeOuter(outer.material, WORLD_RADIUS + SKY_FADE[0], WORLD_RADIUS + SKY_FADE[1]);
 scene.add(outer);
 
 // 경계 표시 (은은한 선)
@@ -152,6 +155,7 @@ function setWorldRadius(r) {
   swap(shadowCatcher, new THREE.CircleGeometry(r, 96));
   swap(outer, new THREE.RingGeometry(r, 140, 96));
   swap(edge, new THREE.RingGeometry(r - 0.12, r, 160));
+  setOuterFade(r + SKY_FADE[0], r + SKY_FADE[1]);
 }
 
 // 내리는 눈: 카메라 주변 상자 안에서 떨어지고, 바닥에 닿으면 위로 다시 (개수만큼만 계속 돌려 씀)
@@ -1726,7 +1730,7 @@ function loop() {
   updateCamera(dt, time);
   updateEffects(dt, time);
   setTreeFocus(player.visible ? tmpFocus.copy(player.position).setY(0.65) : lookAt, camera, renderer); // 카메라가 보는 곳(내 눈새)을 가리는 나무는 뚫어 보이게
-  nightSky.update(camera, 1 / renderer.getPixelRatio());
+  nightSky.update(camera, renderer, WORLD_RADIUS + SKY_FADE[1]);
   renderer.render(scene, camera);
   // 만화 외곽선: 가까울수록 살짝 두껍게
   outline.setThickness(THREE.MathUtils.clamp(1.6 * Math.sqrt(CAM_DIST / camera.position.distanceTo(lookAt)), 1, 2.4));
