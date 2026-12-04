@@ -9,8 +9,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content">
 <title>Snowtime</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%234e8be0%22/%3E%3Cpath d=%22M22 15 L30 17 L22 19 Z%22 fill=%22%23ffa62b%22/%3E%3Ccircle cx=%2218%22 cy=%2212%22 r=%222.4%22 fill=%22%231c1e2e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261204140200">
-<link rel="stylesheet" href="css/ui-styles.css?v=20261204140200">
+<link rel="stylesheet" href="css/style.css?v=20261204151343">
+<link rel="stylesheet" href="css/ui-styles.css?v=20261204151343">
 </head>
 <body>
 <script>
@@ -113,8 +113,8 @@
   <div id="netStatus" class="net-status hidden"></div>
   <aside id="guide" class="guide hidden">
     <div class="guide-head"><span>조작 방법</span><button id="guideClose" class="guide-x" type="button" aria-label="가이드 닫기"><i class="pxi sm" data-icon="close"></i></button></div>
-    <ul class="guide-list guide-pc"><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="hl"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="wheel"/></svg></div><div><b>이동</b><span>바닥을 짧게 클릭</span></div></li><li><div class="g-ico"><svg viewBox="0 0 60 44" class="ico"><rect x="21" y="2" width="18" height="18" rx="4" class="key"/><rect x="2" y="23" width="18" height="18" rx="4" class="key"/><rect x="21" y="23" width="18" height="18" rx="4" class="key"/><rect x="40" y="23" width="18" height="18" rx="4" class="key"/><path d="M30 15 V7 m-3 3 l3 -3 l3 3 M15 32 H7 m3 -3 l-3 3 l3 3 M30 28 V36 m-3 -3 l3 3 l3 -3 M45 32 H53 m-3 -3 l3 3 l-3 3" class="ln"/></svg></div><div><b>이동</b><span>방향키 또는 WASD</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="hl"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="wheel"/><circle cx="44" cy="8" r="6" class="ringbg"/><path d="M44 2 A6 6 0 1 1 38 8" class="ringfg"/></svg></div><div><b>눈 모으기</b><span>왼쪽 버튼을 꾹 누르기</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="hl"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="wheel"/><rect x="36" y="44" width="16" height="5" rx="2.5" class="barbg"/><rect x="36" y="44" width="11" height="5" rx="2.5" class="barfg"/></svg></div><div><b>조준하고 던지기</b><span>눈덩이를 든 채 꾹 눌러 힘 모으고, 떼면 던져요</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="off"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="hl"/><path d="M-2 26 l-5 0 m2.5 -3 l-3 3 l3 3 M42 26 l5 0 m-2.5 -3 l3 3 l-3 3" class="ln"/></svg></div><div><b>카메라 돌리기</b><span>가운데 버튼 누른 채 드래그</span></div></li><li><div class="g-ico"><svg viewBox="-10 -6 60 62" class="ico"><rect x="6" y="4" width="28" height="44" rx="14" class="body"/><path d="M20 4 H17 Q6 4 6 17 V21 H20 Z" class="off"/><path d="M20 4 V21 M6 21 H34" class="ln"/><rect x="17.5" y="8" width="5" height="9" rx="2.5" class="hl"/><path d="M20 -3 l-3 3 m3 -3 l3 3 M20 -3 v0" class="ln"/></svg></div><div><b>확대 / 축소</b><span>마우스 휠</span></div></li></ul>
-    <ul class="guide-list guide-touch"><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><circle cx="27" cy="14" r="9" class="ringbg"/></svg></div><div><b>톡: 이동</b><span>바닥을 톡 터치</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><circle cx="27" cy="14" r="10" class="ringbg"/><path d="M27 4 A10 10 0 1 1 17 14" class="ringfg"/></svg></div><div><b>꾹: 눈 모으기</b><span>화면을 꾹 누르기</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><circle cx="27" cy="14" r="10" class="ringbg"/><path d="M27 4 A10 10 0 1 1 17 14" class="ringfg"/><rect x="4" y="46" width="16" height="5" rx="2.5" class="barbg"/><rect x="4" y="46" width="11" height="5" rx="2.5" class="barfg"/></svg></div><div><b>떼기: 던지기</b><span>눈덩이를 든 채 꾹 누르고, 떼면 던져요</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><path d="M22 50 V20 a5 5 0 0 1 10 0 V32 l10 3 a5 5 0 0 1 4 6 l-3 9" class="body"/><path d="M6 10 H48 m-4 -4 l4 4 l-4 4 M10 6 l-4 4 l4 4" class="ln"/></svg></div><div><b>끌기: 카메라</b><span>한 손가락으로 끌기</span></div></li><li><div class="g-ico"><svg viewBox="0 0 56 56" class="ico"><circle cx="18" cy="38" r="6" class="hlc"/><circle cx="38" cy="18" r="6" class="hlc"/><path d="M12 44 l-6 6 m0 -5 v5 h5 M44 12 l6 -6 m0 5 v-5 h-5" class="ln"/></svg></div><div><b>두 손가락: 확대</b><span>두 손가락 벌리기 / 모으기</span></div></li></ul>
+    <ul class="guide-list guide-pc"><li><div class="g-ico"><i class="pxi" data-icon="g_click"></i></div><div><b>이동</b><span>바닥을 짧게 클릭</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="g_keys"></i></div><div><b>이동</b><span>방향키 또는 WASD</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="g_gather"></i></div><div><b>눈 모으기</b><span>왼쪽 버튼을 꾹 누르기</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="g_throw"></i></div><div><b>조준하고 던지기</b><span>눈덩이를 든 채 꾹 눌러 힘 모으고, 떼면 던져요</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="g_camera"></i></div><div><b>카메라 돌리기</b><span>가운데 버튼 누른 채 드래그</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="g_zoom"></i></div><div><b>확대 / 축소</b><span>마우스 휠</span></div></li></ul>
+    <ul class="guide-list guide-touch"><li><div class="g-ico"><i class="pxi" data-icon="t_tap"></i></div><div><b>톡: 이동</b><span>바닥을 톡 터치</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="t_hold"></i></div><div><b>꾹: 눈 모으기</b><span>화면을 꾹 누르기</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="t_throw"></i></div><div><b>떼기: 던지기</b><span>눈덩이를 든 채 꾹 누르고, 떼면 던져요</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="t_drag"></i></div><div><b>끌기: 카메라</b><span>한 손가락으로 끌기</span></div></li><li><div class="g-ico"><i class="pxi" data-icon="t_pinch"></i></div><div><b>두 손가락: 확대</b><span>두 손가락 벌리기 / 모으기</span></div></li></ul>
   </aside>
 
   <script type="importmap">
@@ -122,37 +122,37 @@
   "imports": {
     "three": "./lib/three.module.min.js",
     "three/addons/": "./lib/addons/",
-    "./js/abilities.js": "./js/abilities.js?v=20261204140200",
-    "./js/accessories.js": "./js/accessories.js?v=20261204140200",
-    "./js/analytics.js": "./js/analytics.js?v=20261204140200",
-    "./js/anim.js": "./js/anim.js?v=20261204140200",
-    "./js/birdcolors.js": "./js/birdcolors.js?v=20261204140200",
-    "./js/birdspeak.js": "./js/birdspeak.js?v=20261204140200",
-    "./js/campfire.js": "./js/campfire.js?v=20261204140200",
-    "./js/chat.js": "./js/chat.js?v=20261204140200",
-    "./js/config.js": "./js/config.js?v=20261204140200",
-    "./js/footprints.js": "./js/footprints.js?v=20261204140200",
-    "./js/imprints.js": "./js/imprints.js?v=20261204140200",
-    "./js/joinlog.js": "./js/joinlog.js?v=20261204140200",
-    "./js/main.js": "./js/main.js?v=20261204140200",
-    "./js/merge.js": "./js/merge.js?v=20261204140200",
-    "./js/net.js": "./js/net.js?v=20261204140200",
-    "./js/outline.js": "./js/outline.js?v=20261204140200",
-    "./js/parts.js": "./js/parts.js?v=20261204140200",
-    "./js/pilelogic.js": "./js/pilelogic.js?v=20261204140200",
-    "./js/pixelstyle.js": "./js/pixelstyle.js?v=20261204140200",
-    "./js/pixelui.js": "./js/pixelui.js?v=20261204140200",
-    "./js/remote.js": "./js/remote.js?v=20261204140200",
-    "./js/settings.js": "./js/settings.js?v=20261204140200",
-    "./js/snowball.js": "./js/snowball.js?v=20261204140200",
-    "./js/snowman.js": "./js/snowman.js?v=20261204140200",
-    "./js/snowpiles.js": "./js/snowpiles.js?v=20261204140200",
-    "./js/sound.js": "./js/sound.js?v=20261204140200",
-    "./js/trees.js": "./js/trees.js?v=20261204140200",
-    "./js/whiteout.js": "./js/whiteout.js?v=20261204140200"
+    "./js/abilities.js": "./js/abilities.js?v=20261204151343",
+    "./js/accessories.js": "./js/accessories.js?v=20261204151343",
+    "./js/analytics.js": "./js/analytics.js?v=20261204151343",
+    "./js/anim.js": "./js/anim.js?v=20261204151343",
+    "./js/birdcolors.js": "./js/birdcolors.js?v=20261204151343",
+    "./js/birdspeak.js": "./js/birdspeak.js?v=20261204151343",
+    "./js/campfire.js": "./js/campfire.js?v=20261204151343",
+    "./js/chat.js": "./js/chat.js?v=20261204151343",
+    "./js/config.js": "./js/config.js?v=20261204151343",
+    "./js/footprints.js": "./js/footprints.js?v=20261204151343",
+    "./js/imprints.js": "./js/imprints.js?v=20261204151343",
+    "./js/joinlog.js": "./js/joinlog.js?v=20261204151343",
+    "./js/main.js": "./js/main.js?v=20261204151343",
+    "./js/merge.js": "./js/merge.js?v=20261204151343",
+    "./js/net.js": "./js/net.js?v=20261204151343",
+    "./js/outline.js": "./js/outline.js?v=20261204151343",
+    "./js/parts.js": "./js/parts.js?v=20261204151343",
+    "./js/pilelogic.js": "./js/pilelogic.js?v=20261204151343",
+    "./js/pixelstyle.js": "./js/pixelstyle.js?v=20261204151343",
+    "./js/pixelui.js": "./js/pixelui.js?v=20261204151343",
+    "./js/remote.js": "./js/remote.js?v=20261204151343",
+    "./js/settings.js": "./js/settings.js?v=20261204151343",
+    "./js/snowball.js": "./js/snowball.js?v=20261204151343",
+    "./js/snowman.js": "./js/snowman.js?v=20261204151343",
+    "./js/snowpiles.js": "./js/snowpiles.js?v=20261204151343",
+    "./js/sound.js": "./js/sound.js?v=20261204151343",
+    "./js/trees.js": "./js/trees.js?v=20261204151343",
+    "./js/whiteout.js": "./js/whiteout.js?v=20261204151343"
   }
 }
   </script>
-  <script type="module" src="js/main.js?v=20261204140200"></script>
+  <script type="module" src="js/main.js?v=20261204151343"></script>
 </body>
 </html>

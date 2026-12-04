@@ -20,7 +20,7 @@ import { JoinLog } from './joinlog.js';
 import { Chat } from './chat.js';
 import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
-import { iconSVG, circleSVG, mountIcons, pixelizeAll, placeTag, uiDot } from './pixelui.js';
+import { iconSVG, circleSVG, mountIcons, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { mergeModel } from './merge.js';
@@ -1295,9 +1295,8 @@ joyEl.addEventListener('pointerup', (e) => { if (joyDrag && e.pointerId === joyD
 joyEl.addEventListener('pointercancel', endJoy);
 joyEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// 도트 아이콘 채우기 + 조작 가이드 그림을 도트로
+// 도트 아이콘 채우기 (조작 가이드 그림 포함)
 mountIcons();
-pixelizeAll('.guide .ico', 22);
 
 // 꾸미기 창: 패널 바깥 빈 화면을 끌면 카메라가 눈새 둘레를 돎 (좌우: 회전, 위아래: 높이)
 // 패널(탭·카드·버튼) 위에서는 원래대로 누르기만

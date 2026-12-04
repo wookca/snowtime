@@ -232,6 +232,65 @@ ICONS.hud_send = outlineIcon(ICONS.send);
 ICONS.hud_hanger = outlineIcon(ICONS.hanger);
 ICONS.hud_log = ICONS.log.filter((r) => /[^.]/.test(r)).map((r) => r.slice(1, -1));
 
+// ── 조작 방법 그림 (도트로 직접 그림: 흰 속 + 진한 테두리, 강조는 주황) ──
+const MOUSE = (L, M) => [
+  '...KKKKKKK...',
+  `..K${L}${L}K${M}KWWK..`,
+  `.K${L}${L}${L}K${M}KWWWK.`,
+  `.K${L}${L}${L}K${M}KWWWK.`,
+  `.K${L}${L}${L}KKKWWWK.`,
+  '.KKKKKKKKKKK.',
+  '.KWWWWWWWWWK.',
+  '.KWWWWWWWWWK.',
+  '.KWWWWWWWWWK.',
+  '.KWWWWWWWWWK.',
+  '.KWWWWWWWWWK.',
+  '..KWWWWWWWK..',
+  '...KKKKKKK...',
+];
+const KEY = (a) => ['KKKKK', `K${a[0]}K`, `K${a[1]}K`, `K${a[2]}K`, 'KKKKK'];
+const HAND = [
+  '....KK......',
+  '...KWWK.....',
+  '...KWWK.....',
+  '...KWWKKK...',
+  '...KWWKWWKK.',
+  '.KKKWWKWWKWK',
+  'KWWKWWWWWWWK',
+  'KWWWWWWWWWWK',
+  '.KWWWWWWWWWK',
+  '..KWWWWWWWWK',
+  '...KWWWWWWK.',
+  '...KKKKKKKK.',
+];
+const RING = ['.BBB.', 'G...B', 'G...B', 'G...B', '.GGG.'];
+const BAR = ['KKKKKKK', 'KAAAWWK', 'KKKKKKK'];
+const AR_L = ['..K', '.KK', 'KKK', '.KK', '..K'];
+const AR_R = AR_L.map((r) => [...r].reverse().join(''));
+const AR_U = ['..K..', '.KKK.', 'KKKKK'];
+const AR_D = [...AR_U].reverse();
+const DRAG = ['..K.........K..', '.KK.........KK.', 'KKKKKKKKKKKKKKK', '.KK.........KK.', '..K.........K..'];
+const DOT = ['.KKK.', 'KAAAK', 'KAAAK', 'KAAAK', '.KKK.'];
+function compose(w, h, parts, pixels = []) {
+  const g = Array.from({ length: h }, () => Array(w).fill('.'));
+  for (const [spr, ox, oy] of parts) spr.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') g[oy + y][ox + x] = c; }));
+  for (const [x, y, c] of pixels) g[y][x] = c;
+  return g.map((r) => r.join(''));
+}
+ICONS.g_click = compose(13, 13, [[MOUSE('A', 'G'), 0, 0]]);
+ICONS.g_keys = compose(17, 11, [[KEY(['WAW', 'AAA', 'WWW']), 6, 0], [KEY(['WAW', 'AAW', 'WAW']), 0, 6], [KEY(['WWW', 'AAA', 'WAW']), 6, 6], [KEY(['WAW', 'WAA', 'WAW']), 12, 6]]);
+ICONS.g_gather = compose(18, 15, [[MOUSE('A', 'G'), 0, 2], [RING, 13, 0]]);
+ICONS.g_throw = compose(18, 15, [[MOUSE('A', 'G'), 0, 0], [BAR, 11, 12]]);
+ICONS.g_camera = compose(19, 13, [[AR_L, 0, 4], [MOUSE('W', 'A'), 3, 0], [AR_R, 16, 4]]);
+ICONS.g_zoom = compose(19, 13, [[MOUSE('W', 'A'), 0, 0], [AR_U, 14, 2], [AR_D, 14, 8]]);
+ICONS.t_tap = compose(15, 15, [[HAND, 3, 3]], [[3, 1, 'A'], [4, 2, 'A'], [7, 0, 'A'], [8, 0, 'A'], [12, 1, 'A'], [11, 2, 'A']]);
+ICONS.t_hold = compose(17, 16, [[HAND, 0, 4], [RING, 12, 0]]);
+ICONS.t_throw = compose(19, 16, [[HAND, 0, 4], [RING, 12, 0], [BAR, 12, 13]]);
+ICONS.t_drag = compose(15, 17, [[DRAG, 0, 0], [HAND, 1, 5]]);
+ICONS.t_pinch = compose(16, 16, [[DOT, 3, 8], [DOT, 8, 3]],
+  [[2, 13, 'K'], [1, 14, 'K'], [0, 15, 'K'], [0, 13, 'K'], [0, 14, 'K'], [1, 15, 'K'], [2, 15, 'K'],
+   [13, 2, 'K'], [14, 1, 'K'], [15, 0, 'K'], [13, 0, 'K'], [14, 0, 'K'], [15, 1, 'K'], [15, 2, 'K']]);
+
 // 배경음악 끄기: 음표를 회색으로 + 주황 사선
 ICONS.bgmOff = ICONS.bgm.map((row, y) => [...row].map((c, x) => (x === 11 - y || x === 12 - y ? 'A' : c === 'K' ? 'G' : c)).join(''));
 

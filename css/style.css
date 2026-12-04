@@ -132,7 +132,7 @@ html, body {
 /* 조작 가이드 (왼쪽에 떠 있는 패널) */
 .guide {
   position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 10;
-  width: 232px; max-height: calc(100% - 140px); overflow-y: auto;
+  width: 256px; max-height: calc(100% - 140px); overflow-y: auto;
   background: rgba(255, 255, 255, 0.9); border-radius: 16px; padding: 10px 12px 6px;
   box-shadow: 0 6px 24px rgba(20, 35, 55, 0.18);
 }
@@ -142,7 +142,7 @@ html, body {
 .guide-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #edf1f5; }
 .guide-list li:first-child { border-top: 0; }
 .guide-list b { display: block; font-size: var(--f-small); font-family: "Galmuri11", "Galmuri14", sans-serif; }
-.guide-list span { display: block; font-size: var(--f-small); font-family: "Galmuri11", "Galmuri14", sans-serif; color: #607080; line-height: 1.35; }
+.guide-list span { display: block; font-size: var(--f-small); font-family: "Galmuri11", "Galmuri14", sans-serif; color: #607080; line-height: 1.35; word-break: keep-all; } /* 한글은 낱말 단위로 줄바꿈 */
 .g-ico { flex: 0 0 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #f1f5f9; border-radius: 10px; }
 .ico { width: 36px; height: 36px; overflow: visible; }
 .ico .body { fill: #fff; stroke: #23303d; stroke-width: 2.5; stroke-linejoin: round; }
