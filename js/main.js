@@ -541,6 +541,7 @@ function showLookHint(card, text) {
   lookHintTimer = setTimeout(() => h.classList.remove('show'), 1400);
 }
 const DICE_SVG = iconSVG('dice', 'dice-icon');
+let lookDice = null;
 
 function buildLookUI() {
   const tabs = $('slotTabs');
@@ -554,37 +555,38 @@ function buildLookUI() {
     b.addEventListener('click', () => { activeSlot = slot.id; renderCards(); playChirp({ combo: 0, volume: 0.5 }); });
     tabs.appendChild(b);
   }
-  // 주사위: 색만 랜덤. 색 탭이 열려 있을 때만 탭 줄 오른쪽 끝에 보임
-  const dice = document.createElement('button');
+  // 주사위: 색만 랜덤. 색 탭 안(몸·눈·입 줄 오른쪽)에 들어감 (renderCards)
+  const dice = lookDice = document.createElement('button');
   dice.type = 'button';
   dice.className = 'look-dice';
   dice.title = '랜덤 색';
   dice.setAttribute('aria-label', '랜덤 색');
   dice.innerHTML = DICE_SVG;
   dice.addEventListener('click', () => { setLook(randomColorsOf(state.look)); selectChirp(); track('look_random'); });
-  tabs.appendChild(dice);
   renderCards();
 }
 
 function renderCards() {
   document.querySelectorAll('.slot-tab[data-slot]').forEach((t) => t.classList.toggle('active', t.dataset.slot === activeSlot));
-  const dice = document.querySelector('.look-dice');
-  if (dice) { dice.classList.toggle('off', activeSlot !== 'color'); dice.disabled = activeSlot !== 'color'; } // 칸은 그대로 두고 그림만 숨김 → 탭 폭이 안 흔들림
-  // 탭 줄 칸마다 양 끝 모양 정하기 (css/ui-styles.css): 고른 탭 옆은 둥글게, 고르지 않은 칸끼리는 이어서, 줄 맨 끝은 칸 테두리로 부드럽게
-  const cells = [...document.querySelectorAll('#slotTabs > button')];
-  const off = (c) => c && !c.classList.contains('active');
+  // 줄 맨 끝 탭이 고르지 않은 탭이면 아랫선이 칸 테두리로 둥글게 이어지게 (css/ui-styles.css)
+  const cells = [...document.querySelectorAll('#slotTabs > .slot-tab')];
   cells.forEach((c, i) => {
-    c.classList.remove('tl-round', 'tl-join', 'tl-edge', 'tr-round', 'tr-join', 'tr-edge');
-    if (!off(c)) return;
-    c.classList.add(i === 0 ? 'tl-edge' : off(cells[i - 1]) ? 'tl-join' : 'tl-round');
-    c.classList.add(i === cells.length - 1 ? 'tr-edge' : off(cells[i + 1]) ? 'tr-join' : 'tr-round');
+    c.classList.toggle('tl-edge', i === 0 && !c.classList.contains('active'));
+    c.classList.toggle('tr-edge', i === cells.length - 1 && !c.classList.contains('active'));
   });
   const wrap = $('cards');
   wrap.innerHTML = '';
   wrap.classList.toggle('first', activeSlot === TABS[0].id);
   wrap.classList.toggle('colors', activeSlot === 'color'); // 맨 왼쪽 탭이 열렸을 때만 왼쪽 위 모서리를 각지게 (탭과 이어짐)
   if (activeSlot === 'color') {
-    // 색 탭: 몸 · 눈 · 입(부리·발) (날개·꼬리는 몸 색보다 반 톤 밝게 자동)
+    // 색 탭: 몸 · 눈 · 입(부리·발) (날개·꼬리는 몸 색보다 반 톤 밝게 자동) + 오른쪽에 주사위
+    const cw = document.createElement('div');
+    cw.className = 'color-wrap';
+    const rows = document.createElement('div');
+    rows.className = 'color-rows';
+    cw.appendChild(rows);
+    if (lookDice) cw.appendChild(lookDice);
+    wrap.appendChild(cw);
     for (const [key, label, list] of [['body', '몸', BODY_COLORS], ['eye', '눈', EYE_COLORS], ['mouth', '입', MOUTH_COLORS]]) {
       const row = document.createElement('div');
       row.className = 'palette';
@@ -605,7 +607,7 @@ function renderCards() {
         });
         row.appendChild(chip);
       });
-      wrap.appendChild(row);
+      rows.appendChild(row);
     }
     return;
   }

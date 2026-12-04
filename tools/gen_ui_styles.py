@@ -275,7 +275,7 @@ def light_corner(which):
     for y, r in enumerate(blk):
         row = ''
         for x, c in enumerate(r):
-            if c == '.': row += 'K' if (y == 0 or x == 0) else 'D'
+            if c == '.': row += 'K' if x == 0 else 'D'   # 곡선 바깥: 옆 세로선만 선, 나머지는 탭 색 (탭 아랫선 끝을 덮어 곡선으로)
             elif c == 'K': row += 'K'
             else: row += '.'
         out.append(row)
@@ -283,6 +283,8 @@ def light_corner(which):
     return png(out, dict(K=K, D=TAB_OFF))
 CORNER_TL = light_corner('tl')
 CORNER_TR = light_corner('tr')
+TAB_OFF_IMG = png(round_rows(RR, 'D', open_bottom=True)[:RR + 1] + ['K' * (2 * RR + 1)], dict(K=K, D=TAB_OFF))           # 고르지 않은 탭
+TAB_ON_IMG = png(round_rows(RR, 'F', open_bottom=True)[:RR + 1] + ['K' + 'F' * (2 * RR - 1) + 'K'], dict(K=K, F=F))      # 고른 탭 (아래로 열림)
 b = 'body.uix'
 css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (직접 고치지 말고 생성기를 고칠 것) */
 /* 꾸미기 창 */
@@ -291,39 +293,30 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .select-panel h1 {{ font-family: "Galmuri11", sans-serif; font-size: 22px; font-weight: 700; line-height: 1.2; margin: 0; color: {K}; }}
 {b} .select-panel .sub {{ font-family: "Galmuri11", sans-serif; font-size: 14px; margin: 4px 0 14px; color: #607080; }}
 {b} .name-row label, {b} .palette-label {{ color: #607080; }}
-/* 탭: 아이템 칸 윗부분에 붙은 한 줄 (레퍼런스 IMG_4370) — 고른 탭은 칸과 같은 색으로 이어지고, 나머지 탭은 한 톤 어둡게 파인 칸 */
-{b} .slot-tabs {{ position: relative; display: flex; align-items: stretch; gap: 0; padding: 0; margin: 0; background: {F}; box-shadow: none;
-  clip-path: {TOP_NOTCH_DEEP}; z-index: 1; }}
-{b} .slot-tabs::after {{ content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 3; pointer-events: none;
-  border-style: solid; border-color: transparent; border-width: calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) 0 calc(var(--fu) * {RR});
-  border-image: {TOP_LINE} {RR} {RR} 0 {RR} / calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) 0 calc(var(--fu) * {RR}) / 0 stretch; image-rendering: pixelated; }}
-{b} .slot-tab, {b} .look-dice {{ position: relative; z-index: 2; margin: 0 0 calc(var(--fu) * -2); box-shadow: none; background: none;
-  border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3); image-rendering: pixelated; }}
-{b} .slot-tab {{ flex: 1 1 0; min-width: 0; color: #74859a; padding: calc(var(--fu) * 2 + 5px) 0 2px; }}
+/* 탭 4개: 폭 4등분, 탭마다 위쪽 양 모서리를 둥글게 (반지름은 다른 곳과 같은 {RR}칸 곡선)
+   이웃 탭과 세로선 한 줄을 같이 쓰고, 위쪽 모서리 사이는 V자로 비어 바탕이 보임
+   고른 탭은 아래 칸과 같은 색으로 이어지고, 나머지는 한 톤 어둡게 + 아랫선 */
+{b} .slot-tabs {{ position: relative; display: flex; align-items: stretch; gap: 0; padding: 0; margin: 0; background: none; box-shadow: none; clip-path: none; z-index: 1; }}
+{b} .slot-tab {{ position: relative; z-index: 2; flex: 1 1 0; min-width: 0; margin: 0 0 0 calc(var(--fu) * -1); box-shadow: none; background: none;
+  border-style: solid; border-color: transparent; border-width: calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) var(--fu) calc(var(--fu) * {RR});
+  border-image: {TAB_OFF_IMG} {RR} {RR} 1 {RR} fill / calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) var(--fu) calc(var(--fu) * {RR}) / 0 stretch;
+  image-rendering: pixelated; color: #74859a; padding: 0 0 5px; line-height: 1.2; }}
+{b} .slot-tab:first-child {{ margin-left: 0; }}
 {b} .slot-tab:hover {{ color: {K}; }}
-{b} .slot-tab.active {{ color: {K}; }}
-{b} .look-dice {{ flex: 0 0 auto; width: 44px; height: auto; align-self: stretch; padding: calc(var(--fu) * 2) 0 0; display: flex; align-items: center; justify-content: center; }}
-{b} .look-dice.off {{ cursor: default; }}
-{b} .look-dice.off .pxi-svg {{ visibility: hidden; }}
-{b} .tl-join {{ margin-left: calc(var(--fu) * -1); }}   /* 고르지 않은 칸끼리 사이 선 한 줄로 */
-/* 밝은 면이 바깥으로 튀어나온 모서리 = 다른 곳과 같은 둥글기 (RR칸 곡선 조각)
-   - 고른 탭 위쪽 양 모서리: 옆 어두운 칸 세로선 바깥 위
-   - 탭 줄 양 끝 어두운 칸 아래: 아래 칸 테두리와 만나는 곳 */
-{b} .tl-round::before, {b} .tr-round::after, {b} .tl-edge::before, {b} .tr-edge::after {{ content: ''; position: absolute; z-index: 3; pointer-events: none;
+{b} .slot-tab.active {{ border-image-source: {TAB_ON_IMG}; color: {K}; }}
+/* 줄 맨 끝의 고르지 않은 탭: 아랫선이 칸 테두리로 둥글게 이어짐 */
+{b} .tl-edge::before, {b} .tr-edge::after {{ content: ''; position: absolute; z-index: 3; pointer-events: none; top: 100%;
   width: calc(var(--fu) * {RR}); height: calc(var(--fu) * {RR}); image-rendering: pixelated; background: 0 0 / 100% 100% no-repeat; }}
-{b} .tl-round::before {{ top: 0; left: calc(var(--fu) * -{RR + 2}); background-image: {CORNER_TR}; }}
-{b} .tr-round::after {{ top: 0; right: calc(var(--fu) * -{RR + 2}); background-image: {CORNER_TL}; }}
-{b} .tl-edge::before {{ top: calc(100% + var(--fu) * 2); left: calc(var(--fu) * -3); background-image: {CORNER_TL}; }}
-{b} .tr-edge::after {{ top: calc(100% + var(--fu) * 2); right: calc(var(--fu) * -3); background-image: {CORNER_TR}; }}
-{b} .tl-round.tr-round {{ border-image: {TAB_CELLS[('round', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-round.tr-join {{ border-image: {TAB_CELLS[('round', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-round.tr-edge {{ border-image: {TAB_CELLS[('round', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-join.tr-round {{ border-image: {TAB_CELLS[('join', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-join.tr-join {{ border-image: {TAB_CELLS[('join', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-join.tr-edge {{ border-image: {TAB_CELLS[('join', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-edge.tr-round {{ border-image: {TAB_CELLS[('edge', 'round')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-edge.tr-join {{ border-image: {TAB_CELLS[('edge', 'join')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
-{b} .tl-edge.tr-edge {{ border-image: {TAB_CELLS[('edge', 'edge')]} 0 3 5 3 fill / 0 calc(var(--fu) * 3) calc(var(--fu) * 5) calc(var(--fu) * 3) / 0 stretch; }}
+{b} .tl-edge::before {{ left: calc(var(--fu) * -{RR}); background-image: {CORNER_TL}; }}
+{b} .tr-edge::after {{ right: calc(var(--fu) * -{RR}); background-image: {CORNER_TR}; }}
+/* 색 탭 안: 왼쪽 몸·눈·입 세 줄 + 오른쪽 주사위(색만 랜덤) */
+{b} .cards.colors {{ display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: center; }}
+{b} .color-wrap {{ display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1 1 auto; }}
+{b} .color-rows {{ display: flex; flex-direction: column; justify-content: space-evenly; align-self: stretch; }}
+{b} .look-dice {{ {FR["btn"]} flex: 0 0 auto; width: calc(var(--u) * 12 + var(--fu) * 10); height: calc(var(--u) * 12 + var(--fu) * 10); margin: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; }}
+{b} .look-dice:hover {{ {FR["btn"]} }}
+{b} .look-dice:active {{ {FR["btnDn"]} }}
 {b} .cards {{ border-style: solid; border-color: transparent; border-width: 0 calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) calc(var(--fu) * {RR});
   border-image: {BOTTOM_BOX} 0 {RR} {RR} {RR} fill / 0 calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) calc(var(--fu) * {RR}) / 0 stretch; image-rendering: pixelated;
   background: none; box-shadow: none; margin: 0 0 12px; padding: 8px 2px 4px; }}
@@ -349,8 +342,9 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
   {b} .select-panel {{ padding: var(--fu) 0 0; }}
   {b} .select-panel h1 {{ font-size: 20px; }}
   {b} .select-panel .sub {{ font-size: 13px; margin-bottom: 12px; }}
-  {b} .chip {{ width: 20px; height: 20px; }}
-  {b} .palette {{ gap: 4px; }}
+  {b} .chip {{ width: 18px; height: 18px; }}
+  {b} .palette {{ gap: 3px; }}
+  {b} .color-wrap {{ gap: 6px; }}
   {b} .cards {{ padding: 6px 0 2px; }}
 }}
 
