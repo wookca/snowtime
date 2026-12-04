@@ -14,7 +14,7 @@ export const NIGHT = {
   moonLight: 0xfff0c8,    // 달빛: 은은한 노란기 도는 흰색
   moonLightCast: 0xdde6ff, // 바닥·나무·눈새에 비치는 달빛: 푸른 흰색 (화이트밸런스를 푸르게, 2026-12-04)
   moonAz: Math.PI,        // 달 방위 (세상 기준, atan2(x, z)). π = -z 쪽. 입장하면 이쪽을 보며 시작 (main.js pickSpawn)
-  moonEl: D(4.0),         // 달 높이 (수평선 위 각도)
+  moonEl: D(6.6),         // 달 높이 (수평선 위 각도)
   // 조명을 안 받는 색(발자국·선)은 밤 바닥 밝기에 맞춰 직접 어둡게.
   // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#7389af, 푸른 화이트밸런스, 스크린샷에서 측정)에 그대로 곱함
   footprint: 0x45639b,    // 발자국·넘어진 자국 (낮 #8fb0de)

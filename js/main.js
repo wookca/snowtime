@@ -40,7 +40,7 @@ const TURN_SPEED = 10;            // 방향 전환 속도
 const GATHER_TIME = 1.0;          // 눈 모으는 시간(초)
 // 캐릭터와 카메라 거리: 처음엔 가장 먼 거리(26)에서 시작, 확대는 18까지만 (예전 확대 폭 16 → 절반 8)
 const CAM_DIST = 26, CAM_DIST_MIN = 18, CAM_DIST_MAX = 26;
-const CAM_PITCH = 0.30, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안). 0.30: 화면 위쪽에 산맥·밤하늘·달이 보이는 각도 (예전 0.62)
+const CAM_PITCH = 0.26, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안). 0.26: 화면 위쪽에 산맥 위로 높이 뜬 달까지 보이는 각도 (예전 0.62)
 
 // 캐릭터: 눈새 하나 (선택창에서는 캐릭터 대신 악세사리를 고름: js/accessories.js)
 // glb: Y-up, 얼굴(부리) +Z, 단위 cm, 키 400 → unitScale 로 CHAR_HEIGHT 에 맞춤
@@ -126,7 +126,7 @@ const snowman = new Snowman(scene); // 채널 1 한가운데 눈사람 과녁 (�
 
 // 바깥 눈밭 (경계 밖, 그림자 없이 멀리까지)
 const outer = new THREE.Mesh(
-  new THREE.RingGeometry(WORLD_RADIUS, 120, 96),
+  new THREE.RingGeometry(WORLD_RADIUS - 0.5, 120, 96), // 바닥 원판 밑으로 0.5 겹쳐 깔아 이음매 틈(검은 점)이 안 생기게
   new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 1 })
 );
 outer.rotation.x = -Math.PI / 2;
@@ -153,7 +153,7 @@ function setWorldRadius(r) {
   const swap = (mesh, geo) => { mesh.geometry.dispose(); mesh.geometry = geo; };
   swap(ground, new THREE.CircleGeometry(r, 96));
   swap(shadowCatcher, new THREE.CircleGeometry(r, 96));
-  swap(outer, new THREE.RingGeometry(r, 140, 96));
+  swap(outer, new THREE.RingGeometry(r - 0.5, 140, 96)); // 바닥 밑으로 겹쳐서 틈 없게
   swap(edge, new THREE.RingGeometry(r - 0.12, r, 160));
   setOuterFade(r + SKY_FADE[0], r + SKY_FADE[1]);
 }
