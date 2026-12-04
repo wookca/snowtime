@@ -7,7 +7,7 @@ import * as THREE from 'three';
 //     + 아주 옅은 가루 알갱이 점 (가까이서만)
 //  3) 반짝임: 실제 눈처럼 '보는 자리가 바뀔 때' 빤짝 → 카메라·눈새가 움직일 때만 여기저기 반짝이고,
 //     가만히 있을 땐 아주 드물게 한두 알만 반짝임
-//     알갱이 점은 항상 화면 픽셀 1칸 크기 (멀리서도 늘어나지 않게)
+//     알갱이는 가루라서 딱 화면 픽셀 1칸만 반짝임
 // 바닥 셰이더에 몇 줄 더하는 것뿐이라 추가 텍스처·물체 없음
 // ─────────────────────────────────────────────
 export const snowSurface = {
@@ -28,9 +28,12 @@ const GLSL = /* glsl */`
   float spBayer(vec2 a) { return spBayer2(0.5 * a) * 0.25 + spBayer2(a) + 0.5 / 16.0; }
   // 눈결 음영: 1 = 그대로, 작을수록 푸르게 어두움
   vec3 snowRelief(vec3 w) {
-    vec2 p = mat2(0.88, -0.47, 0.47, 0.88) * w.xz;            // 바람 방향으로 비스듬히
-    p *= vec2(0.28, 0.75);                                    // 바람 방향으로 길게 늘어진 굴곡
-    float n = 0.6 * spNoise(p) + 0.3 * spNoise(p * 2.3 + 5.1) + 0.1 * spNoise(p * 5.7 + 9.2);
+    // 규칙적으로 보이지 않게: 겹마다 방향·크기를 다르게 돌리고, 좌표 자체를 노이즈로 한 번 비틀어 씀
+    vec2 p = mat2(0.88, -0.47, 0.47, 0.88) * w.xz * vec2(0.33, 0.55); // 바람 방향으로 조금 늘어진 굴곡
+    p += 1.6 * vec2(spNoise(p * 0.37 + 11.3), spNoise(p * 0.41 + 27.9)) - 0.8; // 비틀기
+    float n = 0.55 * spNoise(p)
+            + 0.3 * spNoise(mat2(0.6, -0.8, 0.8, 0.6) * p * 2.17 + 5.1)
+            + 0.15 * spNoise(mat2(-0.28, 0.96, -0.96, -0.28) * p * 4.63 + 9.2);
     float s = smoothstep(0.5, 0.78, n);                       // 오목한 곳만
     float x = s * 2.0;
     float L = floor(x) + step(spBayer(gl_FragCoord.xy), fract(x)); // 0·1·2 단계, 사이는 도트로
@@ -52,8 +55,8 @@ const GLSL = /* glsl */`
     if (h > 0.42) return 0.0;                                 // 알갱이 없는 칸
     float h2 = spHash(cell + 17.3), h3 = spHash(cell + 41.7);
     vec2 c = vec2(spHash(cell + 3.1), spHash(cell + 7.7)) * 0.7 + 0.15;
-    vec2 q = (f - c) / max(vec2(0.07), fwidth(p) * 0.55);    // 가로·세로 각각 화면 픽셀 1칸
-    if (dot(q, q) > 1.0) return 0.0;
+    vec2 q = abs(f - c) / fwidth(p);                          // 알갱이 중심이 이 화면 픽셀 안에 있을 때만 → 딱 1픽셀
+    if (q.x > 0.5 || q.y > 0.5) return 0.0;
     // 보는 자리에 따라: 카메라가 1칸쯤 움직이면 다른 알갱이가 반짝 (움직일 때만 보임)
     float vp = dot(cameraPosition.xz, vec2(1.7, 2.3)) + cameraPosition.y * 1.3;
     float byView = pow(max(sin(vp + h3 * 6.2832 + h2 * 3.0), 0.0), 40.0) * uSparkleMove;
