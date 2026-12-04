@@ -40,7 +40,7 @@ const TURN_SPEED = 10;            // 방향 전환 속도
 const GATHER_TIME = 1.0;          // 눈 모으는 시간(초)
 // 캐릭터와 카메라 거리: 처음엔 가장 먼 거리(26)에서 시작, 확대는 18까지만 (예전 확대 폭 16 → 절반 8)
 const CAM_DIST = 26, CAM_DIST_MIN = 18, CAM_DIST_MAX = 26;
-const CAM_PITCH = 0.36, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안). 0.36: 화면 위쪽에 나무 너머 밤하늘·달이 보이는 각도 (예전 0.62)
+const CAM_PITCH = 0.30, CAM_PITCH_MIN = 0.12, CAM_PITCH_MAX = 1.35; // 내려다보는 각도(라디안). 0.30: 화면 위쪽에 산맥·밤하늘·달이 보이는 각도 (예전 0.62)
 
 // 캐릭터: 눈새 하나 (선택창에서는 캐릭터 대신 악세사리를 고름: js/accessories.js)
 // glb: Y-up, 얼굴(부리) +Z, 단위 cm, 키 400 → unitScale 로 CHAR_HEIGHT 에 맞춤
@@ -131,8 +131,8 @@ const outer = new THREE.Mesh(
 );
 outer.rotation.x = -Math.PI / 2;
 outer.position.y = -0.01;
-outer.renderOrder = -20; // 달·별(-10)보다 먼저 → 나무 고리 너머 하늘처럼 녹은 눈밭 위에 달이 뜸
-// 나무 고리 너머 눈밭은 밤하늘 색으로 녹아듦 → 화면 위쪽이 하늘이 됨 (js/night.js)
+outer.renderOrder = -20; // 하늘·달·산맥(-30~-26) 다음 → 도트로 구멍 뚫리며 사라지는 곳에 산맥이 비침
+// 나무 고리 너머 눈밭은 도트 무늬로 사라짐 → 뒤로 먼 산맥과 하늘 (js/night.js)
 const SKY_FADE = [24, 40]; // 맵 경계에서 이만큼 바깥부터 ~ 여기까지
 const setOuterFade = fadeOuter(outer.material, WORLD_RADIUS + SKY_FADE[0], WORLD_RADIUS + SKY_FADE[1]);
 scene.add(outer);
@@ -350,10 +350,10 @@ function respawnAtEdge() {
   lastSent = null; // 새 자리를 바로 알림
 }
 function pickSpawn() {
-  const a = Math.random() * Math.PI * 2;
-  state.spawn.set(Math.cos(a) * (WORLD_RADIUS - SPAWN_IN), 0, Math.sin(a) * (WORLD_RADIUS - SPAWN_IN));
-  // 카메라는 바깥쪽에서 중심을 바라보도록
-  state.camYaw = Math.atan2(state.spawn.x, state.spawn.z);
+  // 달 반대편 가장자리(좌우 ±65°) 어딘가에 떨어지고, 카메라는 달 쪽을 바라봄 → 입장하면 맵 너머로 달이 보임
+  const a = NIGHT.moonAz + Math.PI + (Math.random() * 2 - 1) * 1.13;
+  state.spawn.set(Math.sin(a) * (WORLD_RADIUS - SPAWN_IN), 0, Math.cos(a) * (WORLD_RADIUS - SPAWN_IN));
+  state.camYaw = NIGHT.moonAz - Math.PI;
   spawnGlow.position.set(state.spawn.x, 0.02, state.spawn.z);
 }
 
@@ -821,7 +821,6 @@ async function startGame() {
   setPlaying(true);
   applyGuide();
   applyJoy();
-  NIGHT.moonAzimuth = null; // 게임 시작 때 보는 방향 기준으로 달 자리 잡기 (js/night.js)
 }
 
 $('startBtn').addEventListener('click', startGame);
@@ -1730,7 +1729,7 @@ function loop() {
   updateCamera(dt, time);
   updateEffects(dt, time);
   setTreeFocus(player.visible ? tmpFocus.copy(player.position).setY(0.65) : lookAt, camera, renderer); // 카메라가 보는 곳(내 눈새)을 가리는 나무는 뚫어 보이게
-  nightSky.update(camera, renderer, WORLD_RADIUS + SKY_FADE[1]);
+  nightSky.update(camera, renderer);
   renderer.render(scene, camera);
   // 만화 외곽선: 가까울수록 살짝 두껍게
   outline.setThickness(THREE.MathUtils.clamp(1.6 * Math.sqrt(CAM_DIST / camera.position.distanceTo(lookAt)), 1, 2.4));
