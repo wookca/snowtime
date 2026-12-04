@@ -247,6 +247,8 @@ NOTCH = ('polygon(var(--fu) 0, calc(100% - var(--fu)) 0, calc(100% - var(--fu)) 
 
 PILL_TAG = pill_bg(P, 'W', '--fp', 16)   # 캐릭터 위 이름표: 양옆 반원, 작게 (글씨 갈무리9)
 PILL_ME = pill_bg(P, 'O', '--fp', 16)
+PILL_TAG_PC = pill_bg(P, 'W', '--fp', 19)   # PC: 글씨 갈무리11(12px)로 한 단계 크게
+PILL_ME_PC = pill_bg(P, 'O', '--fp', 19)
 TAB_OFF = '#cfdae6'   # 고르지 않은 탭: 칸 색(F)보다 한 톤 어둡게
 TOP_LINE = png(round_rows(RR, '.', open_bottom=True)[:RR + 1], dict(K=K))   # 탭 줄 위쪽 테두리 (안은 비움)
 BOTTOM_BOX = png(round_rows(RR, 'F', shade='S', open_top=True)[RR:], dict(K=K, F=F, S='#dde6f0'))  # 칸 아래쪽 (위는 열림, 아래 안쪽 그늘 두 줄)
@@ -391,6 +393,10 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 /* 이름표 · 말풍선 */
 {b} .name-tag {{ {PILL_TAG} font-family: "Galmuri9", "Galmuri11", sans-serif; font-size: calc(var(--fp) * 10); font-weight: 400; }}
 {b} .name-tag.me {{ {PILL_ME} color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; }}
+@media (min-width: 521px) {{
+  {b} .name-tag {{ {PILL_TAG_PC} font-family: "Galmuri11", sans-serif; font-size: calc(var(--fp) * 12); }}
+  {b} .name-tag.me {{ {PILL_ME_PC} }}
+}}
 {b} .bubble {{ {FR["flatS"]} padding: 3px 8px 4px; }}
 /* 말풍선 꼬리: 테두리 아랫선을 한 칸 열고 계단 모양으로 */
 {b} .bubble::before, {b} .bubble::after {{ content: ''; position: absolute; left: 50%; transform: translateX(-50%); margin: 0; border: 0; }}
