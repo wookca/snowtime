@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // ─────────────────────────────────────────────
-// 밤하늘: 남색 하늘 + 지평선 빛 + 보름달 + 별 + 먼 산맥(록키산맥 느낌)
+// 밤하늘: 남색 한 가지 색 하늘 + 보름달 + 별 + 먼 산맥(록키산맥 느낌)
 //  - 하늘 전체는 '아주 먼 배경'이라 카메라 위치를 따라다님 → 걸어가도 달·산이 멀리 그대로
 //  - 방향(방위·높이)은 세상에 고정 → 카메라를 돌리거나 기울이면 실제 하늘처럼 달이 화면에서 움직임
 //  - 그라데이션은 전부 '부드럽게 계산 → 화면 픽셀마다 4×4 바이어(Bayer) 무늬로 점 찍기'
@@ -39,37 +39,6 @@ const skyMat = (vs, fs, uniforms = {}) => new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide,
 });
 const COLOR_OUT = '#include <colorspace_fragment>';
-
-// ── 지평선 빛: 위쪽 하늘색 → 지평선 쪽 밝은 남색 (3단계 도트)
-function makeGlow() {
-  const rows = [-30, -4, 0, 4, 9, 15, 22, 32].map(D), seg = 64;
-  const pos = [], el = [], idx = [];
-  rows.forEach((e) => { for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pos.push(Math.cos(e) * Math.sin(a) * R, Math.sin(e) * R, Math.cos(e) * Math.cos(a) * R); el.push(e); } });
-  for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < seg; i++) {
-    const a = r * (seg + 1) + i, b = a + seg + 1;
-    idx.push(a, b, a + 1, a + 1, b, b + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('el', new THREE.Float32BufferAttribute(el, 1));
-  g.setIndex(idx);
-  const m = skyMat(/* glsl */`
-    attribute float el; varying float vEl;
-    void main() { vEl = el; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, /* glsl */`
-    uniform vec3 c0, c1, c2, c3; varying float vEl;
-    ${BAYER}
-    void main() {
-      float g = 1.0 - smoothstep(${D(-1).toFixed(4)}, ${D(26).toFixed(4)}, vEl); // 0 위 ~ 1 지평선
-      float L = ditherLevel(pow(g, 1.3), 3.0);
-      vec3 col = L < 0.5 ? c0 : L < 1.5 ? c1 : L < 2.5 ? c2 : c3;
-      gl_FragColor = vec4(col, 1.0);
-      ${COLOR_OUT}
-    }`, {
-    c0: { value: new THREE.Color(NIGHT.sky) }, c1: { value: new THREE.Color(0x1b2349) },
-    c2: { value: new THREE.Color(0x212b56) }, c3: { value: new THREE.Color(0x283464) },
-  });
-  return new THREE.Mesh(g, m);
-}
 
 // ── 달: 화면 픽셀마다 계산 (원판·무늬는 또렷하게, 달무리는 3단계 도트)
 function makeMoon() {
@@ -233,7 +202,6 @@ function makeRange(o) {
     uCam: { value: new THREE.Vector3() }, uR1: { value: 70 },
   });
   m.depthTest = true; m.depthWrite = true; // 산끼리는 앞뒤를 가려야 함 (맵 안 물체보다 훨씬 멀어서 안 겹침)
-  m.side = THREE.FrontSide;
   return new THREE.Mesh(g, m);
 }
 
@@ -241,7 +209,7 @@ export function createNightSky(scene) {
   let seed = 20261204;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const group = new THREE.Group();
-  const glow = makeGlow(), stars = makeStars(rnd), moon = makeMoon();
+  const stars = makeStars(rnd), moon = makeMoon(); // 하늘 바탕은 한 가지 색 (scene.background = NIGHT.sky)
   // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
   const back = makeRange({
     seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
@@ -256,8 +224,8 @@ export function createNightSky(scene) {
   });
   // 산 아래 받침: 수평선 아래 전부를 산맥 맨 아래 색으로 채움 → 원판 같은 바깥 눈밭 아래로 구멍이 안 보임
   const skirt = makeSkirt();
-  // 그리는 순서: 하늘빛 → 별 → 달 → 산 아래 받침 → 뒤 산 → 앞 산 → (바깥 눈밭 -20) → 맵 안 (0)
-  [glow, stars, moon, skirt, back, front].forEach((o, i) => { o.renderOrder = -30 + i; o.frustumCulled = false; group.add(o); });
+  // 그리는 순서: 별 → 달 → 산 아래 받침 → 뒤 산 → 앞 산 → (바깥 눈밭 -20) → 맵 안 (0)
+  [stars, moon, skirt, back, front].forEach((o, i) => { o.renderOrder = -30 + i; o.frustumCulled = false; group.add(o); });
   scene.add(group);
 
   const v = new THREE.Vector3(), buf = new THREE.Vector2();
