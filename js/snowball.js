@@ -22,8 +22,10 @@ const CHUNK_REST = CHUNK_R * 0.7;
 // 외곽선용 부위 번호 (눈덩이/조각도 만화 선이 그려지게)
 ballGeo.setAttribute('partId', new THREE.BufferAttribute(new Float32Array(ballGeo.attributes.position.count).fill(200), 1));
 chunkGeo.setAttribute('partId', new THREE.BufferAttribute(new Float32Array(chunkGeo.attributes.position.count).fill(201), 1));
-const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-const powderMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
+// 눈덩이·조각: 눈더미처럼 그늘 쪽도 무겁지 않게 푸른 빛을 살짝 스스로 냄 (투명한 흰 눈)
+const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, emissive: 0x7f9cff, emissiveIntensity: 0.32 });
+// 바닥에 퍼진 눈가루: 조명을 안 받는 색이라 밤 밝기에 맞춰 직접 지정 (눈사람 밝은 면 정도의 푸른 흰색)
+const powderMat = new THREE.MeshBasicMaterial({ color: 0xaabef9, transparent: true, opacity: 0.9, depthWrite: false });
 const powderGeo = new THREE.CircleGeometry(0.32, 14);
 
 export function makeBallMesh() {
