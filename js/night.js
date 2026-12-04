@@ -10,16 +10,16 @@ import * as THREE from 'three';
 // ─────────────────────────────────────────────
 const D = THREE.MathUtils.degToRad;
 export const NIGHT = {
-  sky: 0x0d2455,          // 하늘 위쪽 = 안개 색
+  sky: 0x1f3165,          // 하늘 위쪽 = 안개 색
   moonLight: 0xfff0c8,    // 달빛: 은은한 노란기 도는 흰색
-  moonLightCast: 0xa9c1ff, // 바닥·나무·눈새에 비치는 달빛: 푸른 흰색 (화이트밸런스를 푸르게, 2026-12-04)
+  moonLightCast: 0x93abff, // 바닥·나무·눈새에 비치는 달빛: 푸른 흰색 (화이트밸런스를 푸르게, 2026-12-04)
   moonAz: Math.PI,        // 달 방위 (세상 기준, atan2(x, z)). π = -z 쪽. 입장하면 이쪽을 보며 시작 (main.js pickSpawn)
   moonEl: D(6.6),         // 달 높이 (수평선 위 각도)
   // 조명을 안 받는 색(발자국·선)은 밤 바닥 밝기에 맞춰 직접 어둡게.
-  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#7396e1, 채도 높은 푸른 밤, 스크린샷에서 측정)에 그대로 곱함
-  footprint: 0x456dc8,    // 발자국·넘어진 자국 (낮 #8fb0de)
-  pileLine: 0x4a67a7,     // 눈무더기 외곽선: 화면에 보이는 색 그대로 (외곽선 패스는 색 변환 없이 바로 그림, outline.js)
-  edgeLine: 0x6184cc,     // 맵 경계선 (낮 #c9d6e3)
+  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#7b98f5, 동물의숲 밤 레퍼런스 톤, 스크린샷에서 측정)에 그대로 곱함
+  footprint: 0x4a6eda,    // 발자국·넘어진 자국 (낮 #8fb0de)
+  pileLine: 0x4f68b6,     // 눈무더기 외곽선: 화면에 보이는 색 그대로 (외곽선 패스는 색 변환 없이 바로 그림, outline.js)
+  edgeLine: 0x6886de,     // 맵 경계선 (낮 #c9d6e3)
 };
 
 const R = 160;              // 하늘 구 반지름 (카메라 far 200 안)
@@ -69,7 +69,7 @@ function makeMoon() {
     }`, {
     uCenter: { value: new THREE.Vector2() }, uR: { value: 10 },
     uMoon: { value: new THREE.Color(0xfff4d2) }, uRim: { value: new THREE.Color(0xf1e3b6) }, uSpot: { value: new THREE.Color(0xe9dbab) },
-    uH1: { value: new THREE.Color(0x213c77) }, uH2: { value: new THREE.Color(0x445780) }, uH3: { value: new THREE.Color(0x9c9886) },
+    uH1: { value: new THREE.Color(0x3c559b) }, uH2: { value: new THREE.Color(0x6476a6) }, uH3: { value: new THREE.Color(0x9c9886) },
   });
   const s = Math.tan(MOON_R * HALO) * R * 2.2;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s, s), m);
@@ -213,13 +213,13 @@ export function createNightSky(scene) {
   // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
   const back = makeRange({
     seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
-    rock: [0x122c63, 0x16316c, 0x1b3877], snow: [0x203f81, 0x2b4b8e, 0x3b5b9f], haze: NIGHT.sky,
+    rock: [0x273f81, 0x2d478c, 0x35509b], snow: [0x3d59a8, 0x4b68b9, 0x607ecf], haze: NIGHT.sky,
     snowY: -1, snowW: 6, hazeFrom: D(4.5), hazeTo: D(1.2),
   });
   // 앞 산맥: 낮고 조금 더 진함
   const front = makeRange({
     seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0.35,
-    rock: [0x0d255a, 0x102a62, 0x142f6b], snow: [0x1b397b, 0x244388, 0x305094], haze: NIGHT.sky,
+    rock: [0x203775, 0x253d7f, 0x2b458b], snow: [0x3652a0, 0x4260b1, 0x526fc0], haze: NIGHT.sky,
     snowY: -6, snowW: 5, hazeFrom: D(2.8), hazeTo: D(0.3),
   });
   // 산 아래 받침: 수평선 아래 전부를 산맥 맨 아래 색으로 채움 → 원판 같은 바깥 눈밭 아래로 구멍이 안 보임
