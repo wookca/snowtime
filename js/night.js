@@ -199,7 +199,8 @@ function makeRange(o) {
     varying vec3 vN; varying vec3 vP;
     void main() { vN = normal; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, /* glsl */`
     uniform vec3 uRock0, uRock1, uRock2, uSnow0, uSnow1, uSnow2, uHaze, uLight;
-    uniform vec4 uP;   // x: 눈 시작 높이, y: 눈 경계 폭, z: 안개 시작 각, w: 안개 끝 각
+    uniform vec4 uP;   // x: 눈 시작 높이, y: 눈 경계 폭, z: 안개 시작(지평선 위 각), w: 안개 다 덮임(지평선 위 각)
+    uniform vec3 uCam; uniform float uR1;  // 카메라 위치, 바닥이 다 사라지는 반지름
     varying vec3 vN; varying vec3 vP;
     ${BAYER}
     void main() {
@@ -215,7 +216,12 @@ function makeRange(o) {
       vec3 col = snow ? (L < 0.5 ? uSnow0 : L < 1.5 ? uSnow1 : uSnow2)
                       : (L < 0.5 ? uRock0 : L < 1.5 ? uRock1 : uRock2);
       float el = atan(vP.y, length(vP.xz));
-      if (step(dither(), smoothstep(uP.z, uP.w, el)) > 0.5) col = uHaze; // 아래쪽은 안개 속으로
+      // 이 방향에서 바닥이 산맥 밑동 색이 되어 사라지는 곳(지평선)의 각도 → 거기서 안개가 다 덮이게
+      vec2 dir = normalize(vP.xz), p = uCam.xz;
+      float b = dot(p, dir), c = dot(p, p) - uR1 * uR1;
+      float hz = -atan(uCam.y, -b + sqrt(max(0.0, b * b - c)));
+      float h = 1.0 - smoothstep(hz + uP.w, hz + uP.z, el);
+      if (step(dither(), h) > 0.5) col = uHaze; // 아래쪽은 안개 속으로 (바닥과 같은 색에서 끝남)
       gl_FragColor = vec4(col, 1.0);
       ${COLOR_OUT}
     }`, {
@@ -224,6 +230,7 @@ function makeRange(o) {
     uHaze: { value: new THREE.Color(o.haze) },
     uLight: { value: new THREE.Vector3(-0.9, 0.42, 0.12).normalize() }, // 왼쪽 위에서 비스듬히 오는 달빛 → 능선 왼쪽 면 밝고 오른쪽 면 그늘
     uP: { value: new THREE.Vector4(o.snowY, o.snowW, o.hazeFrom, o.hazeTo) },
+    uCam: { value: new THREE.Vector3() }, uR1: { value: 70 },
   });
   m.depthTest = true; m.depthWrite = true; // 산끼리는 앞뒤를 가려야 함 (맵 안 물체보다 훨씬 멀어서 안 겹침)
   m.side = THREE.FrontSide;
@@ -238,14 +245,14 @@ export function createNightSky(scene) {
   // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
   const back = makeRange({
     seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
-    rock: [0x1c234b, 0x212953, 0x262f5b], snow: [0x2c3665, 0x36416f, 0x434e7e], haze: 0x1b2249,
-    snowY: -1, snowW: 6, hazeFrom: D(-0.6), hazeTo: D(-3.6),
+    rock: [0x1c234b, 0x212953, 0x262f5b], snow: [0x2c3665, 0x36416f, 0x434e7e], haze: NIGHT.sky,
+    snowY: -1, snowW: 6, hazeFrom: D(4.5), hazeTo: D(1.2),
   });
   // 앞 산맥: 낮고 조금 더 진함
   const front = makeRange({
     seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0.35,
     rock: [0x161d40, 0x1a2147, 0x1f274f], snow: [0x262f5a, 0x2d3764, 0x353f6d], haze: NIGHT.sky,
-    snowY: -6, snowW: 5, hazeFrom: D(-3.0), hazeTo: D(-6.0),
+    snowY: -6, snowW: 5, hazeFrom: D(2.8), hazeTo: D(0.3),
   });
   // 산 아래 받침: 수평선 아래 전부를 산맥 맨 아래 색으로 채움 → 원판 같은 바깥 눈밭 아래로 구멍이 안 보임
   const skirt = makeSkirt();
@@ -255,8 +262,10 @@ export function createNightSky(scene) {
 
   const v = new THREE.Vector3(), buf = new THREE.Vector2();
   return {
-    update(camera, renderer) {
+    // skyR: 이 반지름(세상 중심 기준)에서 바깥 눈밭이 산맥 밑동 색이 되어 사라짐
+    update(camera, renderer, skyR) {
       group.position.copy(camera.position); // 아주 먼 배경: 카메라를 따라다님 (방향만 의미 있음)
+      for (const r of [back, front]) { r.material.uniforms.uCam.value.copy(camera.position); r.material.uniforms.uR1.value = skyR; }
       group.updateMatrixWorld(true);
       moon.quaternion.copy(camera.quaternion);
       moon.updateMatrixWorld(true);

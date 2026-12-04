@@ -1729,7 +1729,7 @@ function loop() {
   updateCamera(dt, time);
   updateEffects(dt, time);
   setTreeFocus(player.visible ? tmpFocus.copy(player.position).setY(0.65) : lookAt, camera, renderer); // 카메라가 보는 곳(내 눈새)을 가리는 나무는 뚫어 보이게
-  nightSky.update(camera, renderer);
+  nightSky.update(camera, renderer, WORLD_RADIUS + SKY_FADE[1]);
   renderer.render(scene, camera);
   // 만화 외곽선: 가까울수록 살짝 두껍게
   outline.setThickness(THREE.MathUtils.clamp(1.6 * Math.sqrt(CAM_DIST / camera.position.distanceTo(lookAt)), 1, 2.4));
