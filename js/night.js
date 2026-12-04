@@ -18,7 +18,7 @@ export const NIGHT = {
   // 조명을 안 받는 색(발자국·선)은 밤 바닥 밝기에 맞춰 직접 어둡게.
   // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#7389af, 푸른 화이트밸런스, 스크린샷에서 측정)에 그대로 곱함
   footprint: 0x45639b,    // 발자국·넘어진 자국 (낮 #8fb0de)
-  pileLine: 0x526894,     // 눈무더기 외곽선 (낮 #a9b9d3)
+  pileLine: 0x4e5f8a,     // 눈무더기 외곽선: 화면에 보이는 색 그대로 (외곽선 패스는 색 변환 없이 바로 그림, outline.js)
   edgeLine: 0x61799f,     // 맵 경계선 (낮 #c9d6e3)
 };
 
@@ -107,6 +107,22 @@ function makeMoon() {
   const e = NIGHT.moonEl, a = NIGHT.moonAz;
   mesh.position.set(Math.cos(e) * Math.sin(a) * R, Math.sin(e) * R, Math.cos(e) * Math.cos(a) * R);
   return mesh;
+}
+
+// ── 산 아래 받침: 앞 산맥 밑동(-5.5°)부터 바로 아래(-89°)까지, 산맥 맨 아래 색 한 가지
+function makeSkirt() {
+  const rows = [-89, -60, -30, -12, -5.5].map(D), seg = 48, pos = [], idx = [];
+  rows.forEach((e) => { for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pos.push(Math.cos(e) * Math.sin(a) * R, Math.sin(e) * R, Math.cos(e) * Math.cos(a) * R); } });
+  for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < seg; i++) {
+    const a = r * (seg + 1) + i, b = a + seg + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return new THREE.Mesh(g, skyMat(/* glsl */`void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    /* glsl */`uniform vec3 uCol; void main() { gl_FragColor = vec4(uCol, 1.0); ${COLOR_OUT} }`,
+    { uCol: { value: new THREE.Color(NIGHT.sky) } }));
 }
 
 // ── 별: 방위·높이 고정 무작위, 화면 픽셀 1칸
@@ -231,8 +247,10 @@ export function createNightSky(scene) {
     rock: [0x161d40, 0x1a2147, 0x1f274f], snow: [0x262f5a, 0x2d3764, 0x353f6d], haze: NIGHT.sky,
     snowY: -6, snowW: 5, hazeFrom: D(-3.0), hazeTo: D(-6.0),
   });
-  // 그리는 순서: 하늘빛 → 별 → 달 → 뒤 산 → 앞 산 → (바깥 눈밭 -20) → 맵 안 (0)
-  [glow, stars, moon, back, front].forEach((o, i) => { o.renderOrder = -30 + i; o.frustumCulled = false; group.add(o); });
+  // 산 아래 받침: 수평선 아래 전부를 산맥 맨 아래 색으로 채움 → 원판 같은 바깥 눈밭 아래로 구멍이 안 보임
+  const skirt = makeSkirt();
+  // 그리는 순서: 하늘빛 → 별 → 달 → 산 아래 받침 → 뒤 산 → 앞 산 → (바깥 눈밭 -20) → 맵 안 (0)
+  [glow, stars, moon, skirt, back, front].forEach((o, i) => { o.renderOrder = -30 + i; o.frustumCulled = false; group.add(o); });
   scene.add(group);
 
   const v = new THREE.Vector3(), buf = new THREE.Vector2();
@@ -259,7 +277,9 @@ export function fadeOuter(material, r0, r1) {
   const fadeR = { value: new THREE.Vector2(r0, r1) };
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uFadeR = fadeR;
-    sh.uniforms.uFarCol = { value: new THREE.Color(NIGHT.sky) };
+    // 이 셰이더는 화면 색(sRGB)으로 바뀐 뒤에 덮어쓰므로 색도 화면 색으로 넘김 (그냥 넘기면 거의 검정이 됨)
+    const far = new THREE.Color(NIGHT.sky).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+    sh.uniforms.uFarCol = { value: new THREE.Vector3(far.r, far.g, far.b) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vWorldXZ;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');

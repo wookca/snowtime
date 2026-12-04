@@ -86,7 +86,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
     thickness: { value: 2 },
     depthThreshold: { value: 0.06 },
     color: { value: new THREE.Color(0x1b1726) }, // 바깥선: 아주 진한 남보라 (도트 그림 느낌)
-    softColor: { value: new THREE.Color(NIGHT.pileLine) }, // 눈무더기 선: 바닥보다 한 단계 짙은 색 (밤 조명에 맞춤, night.js)
+    softColor: { value: new THREE.Color().setRGB(((NIGHT.pileLine >> 16) & 255) / 255, ((NIGHT.pileLine >> 8) & 255) / 255, (NIGHT.pileLine & 255) / 255) }, // 눈무더기 선: 바닥보다 한 단계 짙은 색. 이 패스는 색 변환 없이 그대로 나가므로 화면 색 값을 그대로 넣음
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
