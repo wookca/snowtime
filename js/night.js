@@ -198,16 +198,16 @@ export function createNightSky(scene) {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const group = new THREE.Group();
   const glow = makeGlow(), stars = makeStars(rnd), moon = makeMoon();
-  // 뒤 산맥: 높고 흐릿 (하늘색에 가까움)
+  // 뒤 산맥: 높고 가장 멀어서 하늘색에 거의 녹음 (먼 나무가 안개로 어두워지는 것과 같은 방향)
   const back = makeRange(rnd, {
     peaks: 28, peakLo: D(0.6), peakHi: D(4.2), valLo: D(-1.6), valHi: D(0.4), rough: 0.8, lowAround: NIGHT.moonAz,
-    lit: 0x3a4677, shade: 0x2a3462, snowLit: 0x9ba5cd, snowShade: 0x66719f, haze: 0x283464,
+    lit: 0x202852, shade: 0x1c234b, snowLit: 0x39446f, snowShade: 0x2c3664, haze: 0x1b2249,
     snowFrom: D(0.3), snowDepth: D(2.3), hazeFrom: D(-0.8), hazeTo: D(-3.4),
   });
-  // 앞 산맥: 낮고 진함, 눈은 달빛에 밝게
+  // 앞 산맥: 낮고 조금 더 진함. 눈도 안개 속이라 은은하게만
   const front = makeRange(rnd, {
     peaks: 34, peakLo: D(-1.6), peakHi: D(1.8), valLo: D(-4.2), valHi: D(-2.4), rough: 0.85, lowAround: NIGHT.moonAz,
-    lit: 0x262f5b, shade: 0x1b2249, snowLit: 0xc3cbe4, snowShade: 0x7f8abb, haze: NIGHT.sky,
+    lit: 0x1b2248, shade: 0x171e41, snowLit: 0x323c68, snowShade: 0x272f5a, haze: NIGHT.sky,
     snowFrom: D(-1.1), snowDepth: D(2.0), hazeFrom: D(-3.0), hazeTo: D(-6.0),
   });
   // 그리는 순서: 하늘빛 → 별 → 달 → 뒤 산 → 앞 산 → (바깥 눈밭 -20) → 맵 안 (0)
