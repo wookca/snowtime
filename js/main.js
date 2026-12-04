@@ -2121,7 +2121,7 @@ async function init() {
   if (state.online) { if (selOnServer) joinEarly(); else peekOnline(); } // 고르는 동안 미리 접속 (새 서버: 남에게 하얗게 보임, 옛 서버: 안 보임)
 
   // 디버그/테스트용
-  window.__game = { state, player, camera, CHARACTERS, snowballs, remotes, get net() { return net; },
+  window.__game = { state, player, camera, renderer, scene, CHARACTERS, snowballs, remotes, get net() { return net; },
     unlock: (slot, id) => { unlockItem(slot, id); renderCards(); }, unlockAll: () => { unlockItem('*'); renderCards(); }, lockAll: () => { lockAll(); renderCards(); } };
 }
 init();

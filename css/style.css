@@ -1,6 +1,5 @@
 /* 픽셀 한글 글꼴: 갈무리14(본문, 15px 도트) · 갈무리11(작은 글씨, 12px 도트) — SIL 오픈 폰트 라이선스, fonts/Galmuri_OFL.md
    글자 크기는 --fp(폰트 한 점 크기, js/pixelui.js 가 계산) × 도트 수 → 어떤 화면 배율에서도 한 획 굵기가 고르게 */
-@font-face { font-family: "Galmuri9"; src: url("../fonts/Galmuri9.woff2") format("woff2"); font-display: swap; } /* 이름표 (10px 도트) */
 @font-face { font-family: "Galmuri14"; src: url("../fonts/Galmuri14.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Galmuri11"; src: url("../fonts/Galmuri11-Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; } /* 꾸미기 제목 */

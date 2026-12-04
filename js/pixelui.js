@@ -325,15 +325,20 @@ export function pixelizeAll(selector, grid) {
 // x, y = 이름표 아래 가운데가 올 화면 좌표(CSS px)
 export function placeTag(el, x, y) {
   const dpr = window.devicePixelRatio || 1;
-  // 글자가 바뀌면 폭을 도트 칸(--u)의 정수배로 맞춤 → 양 끝 반원과 가운데가 틈 없이 이어짐
-  const key = el.textContent + '|' + window.innerWidth;
-  if (el.dataset.fit !== key) {
+  // 크기는 글자(또는 화면 폭)가 바뀔 때만 잼 → 매 프레임 브라우저가 배치를 다시 계산하지 않게 (사람이 많아도 가볍게)
+  // 폭은 도트 칸의 정수배로 맞춤 → 양 끝 반원과 가운데가 틈 없이 이어짐
+  const key = el.textContent + '|' + window.innerWidth + '|' + dpr;
+  if (el._fitKey !== key) {
     el.style.width = '';
-    const u = fontPixel(); // 이름표 도트 한 칸 (css/ui-styles.css 의 이름표는 --fp 단위)
-    el.style.width = `${Math.ceil(el.getBoundingClientRect().width / u) * u}px`;
-    el.dataset.fit = key;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0) { // 숨겨져 있어 크기가 0이면 다음에 다시 잼
+      const u = fontPixel(); // 이름표 도트 한 칸 (css/ui-styles.css 의 이름표는 --fp 단위)
+      const w = Math.ceil(r.width / u) * u;
+      el.style.width = `${w}px`;
+      el._fitKey = key; el._w = w; el._h = r.height;
+    }
   }
-  const left = Math.round((x - el.offsetWidth / 2) * dpr) / dpr;
-  const top = Math.round((y - el.offsetHeight) * dpr) / dpr;
+  const left = Math.round((x - (el._w || 0) / 2) * dpr) / dpr;
+  const top = Math.round((y - (el._h || 0)) * dpr) / dpr;
   el.style.transform = `translate(${left}px, ${top}px)`;
 }
