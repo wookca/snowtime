@@ -55,6 +55,7 @@ export async function addTrees(scene, loader, unitScale, worldRadius = 30) {
     for (const src of parts) {
       const geo = src.geometry.clone();
       const mat = src.material.clone();
+      if (mat.emissive) mat.emissiveIntensity = 0.35; // 밤: 눈 덮인 나무가 혼자 빛나 보이지 않게 은은하게
       mat.onBeforeCompile = (sh) => { // 시선을 가리는 부분은 뚫기
         Object.assign(sh.uniforms, seeThrough);
         sh.vertexShader = sh.vertexShader

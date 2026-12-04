@@ -15,7 +15,7 @@ import * as THREE from 'three';
 
 export const OUTLINE_LAYER = 1;
 const DEPTH_RANGE = 80; // 깊이 저장 범위(월드 단위)
-export const FADE_NEAR = 35, FADE_FAR = 90; // 안개와 같은 거리: 멀리 있는 선도 안개처럼 옅어짐
+export const FADE_NEAR = 24, FADE_FAR = 58; // 안개와 같은 거리(js/main.js 의 밤 안개): 멀리 있는 선도 안개처럼 옅어짐
 export const SOFT_PART = 202; // 이 부위 번호는 얇은 회색 선 (눈무더기 등 눈새가 아닌 환경물)
 
 // 맵 밖 나무처럼 여러 개를 한 번에 그리는 물체(InstancedMesh)가

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { labelParts } from './parts.js';
-import { OutlinePass, enableOutline, SOFT_PART } from './outline.js';
+import { OutlinePass, enableOutline, SOFT_PART, FADE_NEAR, FADE_FAR } from './outline.js';
 import { animateBody, pokePress, pokeRelease, LONG_POKE } from './anim.js';
 import { Net, detectServer, fetchChannels, SESSION_ID } from './net.js';
 import { RemotePlayers } from './remote.js';
@@ -24,6 +24,7 @@ import { iconSVG, circleSVG, mountIcons, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { mergeModel } from './merge.js';
+import { NIGHT, createNightSky } from './night.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
 import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
 const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
@@ -75,17 +76,19 @@ app.appendChild(renderer.domElement);
 const outline = new OutlinePass(renderer);
 
 const scene = new THREE.Scene();
-const SKY = new THREE.Color(0xe8f0f8);
+// 밤: 남색 하늘 + 보름달 (js/night.js). 안개도 하늘색과 같게 → 먼 눈밭이 밤하늘로 녹아듦
+const SKY = new THREE.Color(NIGHT.sky);
 scene.background = SKY;
-scene.fog = new THREE.Fog(SKY, 35, 90);
+scene.fog = new THREE.Fog(SKY, FADE_NEAR, FADE_FAR); // 화면 위쪽 먼 눈밭은 밤하늘 색으로 완전히 녹아 하늘처럼 보임 (외곽선도 같은 거리에서 옅어짐)
+const nightSky = createNightSky(scene);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
 
 // 눈새 그늘진 쪽: 그늘을 더 어둡게 하지 않고, 그늘 색의 파랑(B)만 올림.
 // 그늘엔 이 하늘 조명만 닿음 → 빨강·초록은 예전 그대로(세기를 맞춰서), 파랑만 더 (바닥 그림자 파랑의 절반 남짓)
-const SKY_TINT = new THREE.Color(0.80, 0.87, 1.0); // 초록을 조금 같이 올려야 보라가 아닌 하늘색
-scene.add(new THREE.HemisphereLight(SKY_TINT, 0xc8d4e0, 1.9 / 0.80));
-const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+const SKY_TINT = new THREE.Color(0.28, 0.40, 0.92); // 밤: 그늘은 푸른 밤빛
+scene.add(new THREE.HemisphereLight(SKY_TINT, 0x2e3858, 0.95));
+const sun = new THREE.DirectionalLight(NIGHT.moonLight, 0.95); // 이름은 sun 이지만 달빛 (은은한 흰노랑)
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -8; sun.shadow.camera.right = 8;
@@ -102,6 +105,7 @@ const ground = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 })
 );
 ground.rotation.x = -Math.PI / 2;
+ground.renderOrder = -20; // 달·별(-10)보다 먼저 그림 → 달이 먼 눈밭 위로 보임
 scene.add(ground);
 // 눈 위 그림자: 보통 그림자(검정 000000을 살짝 얹은 회색)에서 파랑(B)만 올린 색.
 // 흰 바닥 바로 위에 그림자만 그리는 판을 깔아, 그림자 진 곳만 물들임. 결과 ≈ 회색 그림자 + 파랑
@@ -813,6 +817,7 @@ async function startGame() {
   setPlaying(true);
   applyGuide();
   applyJoy();
+  NIGHT.moonAzimuth = null; // 게임 시작 때 보는 방향 기준으로 달 자리 잡기 (js/night.js)
 }
 
 $('startBtn').addEventListener('click', startGame);
@@ -1721,6 +1726,7 @@ function loop() {
   updateCamera(dt, time);
   updateEffects(dt, time);
   setTreeFocus(player.visible ? tmpFocus.copy(player.position).setY(0.65) : lookAt, camera, renderer); // 카메라가 보는 곳(내 눈새)을 가리는 나무는 뚫어 보이게
+  nightSky.update(camera, 1 / renderer.getPixelRatio());
   renderer.render(scene, camera);
   // 만화 외곽선: 가까울수록 살짝 두껍게
   outline.setThickness(THREE.MathUtils.clamp(1.6 * Math.sqrt(CAM_DIST / camera.position.distanceTo(lookAt)), 1, 2.4));
