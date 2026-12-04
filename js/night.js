@@ -12,13 +12,14 @@ const D = THREE.MathUtils.degToRad;
 export const NIGHT = {
   sky: 0x161d3d,          // 하늘 위쪽 = 안개 색
   moonLight: 0xfff0c8,    // 달빛: 은은한 노란기 도는 흰색
+  moonLightCast: 0xdde6ff, // 바닥·나무·눈새에 비치는 달빛: 푸른 흰색 (화이트밸런스를 푸르게, 2026-12-04)
   moonAz: Math.PI,        // 달 방위 (세상 기준, atan2(x, z)). π = -z 쪽. 입장하면 이쪽을 보며 시작 (main.js pickSpawn)
   moonEl: D(4.0),         // 달 높이 (수평선 위 각도)
   // 조명을 안 받는 색(발자국·선)은 밤 바닥 밝기에 맞춰 직접 어둡게.
-  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#8b8ea3, 스크린샷에서 측정)에 그대로 곱함
-  footprint: 0x53668f,    // 발자국·넘어진 자국 (낮 #8fb0de)
-  pileLine: 0x5f6886,     // 눈무더기 외곽선 (낮 #a9b9d3)
-  edgeLine: 0x747b93,     // 맵 경계선 (낮 #c9d6e3)
+  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#7389af, 푸른 화이트밸런스, 스크린샷에서 측정)에 그대로 곱함
+  footprint: 0x45639b,    // 발자국·넘어진 자국 (낮 #8fb0de)
+  pileLine: 0x526894,     // 눈무더기 외곽선 (낮 #a9b9d3)
+  edgeLine: 0x61799f,     // 맵 경계선 (낮 #c9d6e3)
 };
 
 const R = 160;              // 하늘 구 반지름 (카메라 far 200 안)
@@ -252,17 +253,20 @@ export function createNightSky(scene) {
   };
 }
 
-// 맵 바깥 눈밭: 세상 중심에서 r0 부터 r1 까지 바이어 도트로 구멍이 뚫리며 사라짐 → 뒤의 산맥·하늘이 드러남
+// 맵 바깥 눈밭: 세상 중심에서 r0 부터 r1 까지 바이어 도트로 점점 '산맥 맨 아래 색(= 밤 안개 색)'으로 바뀜
+//  → 멀어지는 바닥이 산맥 밑동의 가장 어두운 색과 같은 색이 되어 이음매 없이 이어짐. r1 너머는 지움(뒤의 산맥이 보임)
 export function fadeOuter(material, r0, r1) {
   const fadeR = { value: new THREE.Vector2(r0, r1) };
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uFadeR = fadeR;
+    sh.uniforms.uFarCol = { value: new THREE.Color(NIGHT.sky) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vWorldXZ;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vWorldXZ;\nuniform vec2 uFadeR;\n' + BAYER)
-      .replace('void main() {', 'void main() {\n  if (step(dither(), smoothstep(uFadeR.x, uFadeR.y, length(vWorldXZ))) > 0.5) discard;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWorldXZ;\nuniform vec2 uFadeR;\nuniform vec3 uFarCol;\n' + BAYER)
+      .replace('void main() {', 'void main() {\n  if (length(vWorldXZ) > uFadeR.y + 1.0) discard;')
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\n  if (step(dither(), smoothstep(uFadeR.x, uFadeR.y, length(vWorldXZ))) > 0.5) gl_FragColor.rgb = uFarCol;');
   };
   return (a, b) => fadeR.value.set(a, b); // 맵 크기가 바뀌면 다시 맞춤
 }
