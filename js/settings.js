@@ -5,7 +5,7 @@
 const KEY = 'snowtimeSettings';
 export const DEFAULT_SETTINGS = {
   joystick: {
-    show: 'on',      // 'on' 늘 보임 / 'touch' 터치 화면에서만 / 'off' 숨김
+    show: 'touch',   // 'on' 늘 보임 / 'touch' 터치 화면에서만 (PC는 WASD·방향키) / 'off' 숨김
     side: 'left',    // 'left' 왼쪽 아래 / 'right' 오른쪽 아래
     size: 1,         // 크기 배율 (0.8 ~ 1.4)
     deadZone: 0.15,  // 가운데 이만큼은 안 움직임 (0 ~ 0.4)

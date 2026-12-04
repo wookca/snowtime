@@ -100,7 +100,7 @@ html, body {
 
 /* HUD */
 .hud {
-  position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+  position: fixed; top: 12px; left: 28px; right: 28px; z-index: 10; /* 좌우 여백 = 오른쪽 아래 채팅·보내기 버튼과 같게 */
   display: flex; justify-content: space-between; align-items: center; pointer-events: none;
 }
 .hud-name {
