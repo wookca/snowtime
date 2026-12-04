@@ -98,16 +98,36 @@ function makeSkirt() {
     { uCol: { value: new THREE.Color(NIGHT.sky) } }));
 }
 
-// ── 별: 방위·높이 고정 무작위, 화면 픽셀 1칸
+// ── 별: 방위·높이 고정 무작위, 화면 픽셀 1칸. 하늘색에 은은하게 섞인 밝기 + 천천히 반짝반짝
 function makeStars(rnd) {
-  const N = 160, pos = [];
+  const N = 260, pos = [], info = [];
   for (let i = 0; i < N; i++) {
-    const a = rnd() * Math.PI * 2, e = Math.asin(Math.sin(D(1)) + rnd() * (Math.sin(D(55)) - Math.sin(D(1))));
+    const a = rnd() * Math.PI * 2, e = Math.asin(Math.sin(D(1)) + rnd() * (Math.sin(D(60)) - Math.sin(D(1))));
     pos.push(Math.cos(e) * Math.sin(a) * R, Math.sin(e) * R, Math.cos(e) * Math.cos(a) * R);
+    const bright = rnd() < 0.08 ? 0.75 + rnd() * 0.2 : 0.22 + rnd() * 0.35; // 대부분 희미, 가끔 조금 또렷
+    info.push(bright, rnd() * 6.2832, 0.6 + rnd() * 1.6);                   // 밝기, 반짝 박자 시작, 반짝 빠르기
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 1, sizeAttenuation: false, fog: false, depthTest: false, depthWrite: false, toneMapped: false }));
+  g.setAttribute('info', new THREE.Float32BufferAttribute(info, 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uSky: { value: new THREE.Color(NIGHT.sky) }, uStar: { value: new THREE.Color(0xe4ecff) } },
+    vertexShader: /* glsl */`
+      attribute vec3 info; uniform float uTime; varying float vB;
+      void main() {
+        vB = info.x * (0.7 + 0.3 * sin(uTime * info.z + info.y)); // 은은하게 밝아졌다 흐려졌다
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = 1.0;                                        // 화면 픽셀 딱 1칸
+      }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uSky, uStar; varying float vB;
+      void main() {
+        gl_FragColor = vec4(mix(uSky, uStar, vB), 1.0);            // 하늘색에 섞어서 은은하게
+        ${COLOR_OUT}
+      }`,
+    depthTest: false, depthWrite: false, fog: false,
+  });
+  return new THREE.Points(g, m);
 }
 
 // ── 산맥: 진짜 입체 산(높이 지도)을 멀리 둘러 세우고 면마다 빛을 받게 함
@@ -247,7 +267,7 @@ export function createNightSky(scene) {
       moon.material.uniforms.uCenter.value.set(Math.floor((v.x * 0.5 + 0.5) * buf.x), Math.floor((v.y * 0.5 + 0.5) * buf.y));
       const ph = camera.view && camera.view.enabled ? camera.view.fullHeight / camera.view.height : 1;
       moon.material.uniforms.uR.value = Math.max(4, Math.round(Math.tan(MOON_R) / Math.tan(D(camera.fov / 2)) * (buf.y / 2) / ph));
-      stars.material.size = 1 / renderer.getPixelRatio();
+      stars.material.uniforms.uTime.value = performance.now() / 1000;
     },
   };
 }

@@ -206,12 +206,9 @@ const snowMat = new THREE.ShaderMaterial({
     #include <fog_pars_fragment>
     void main() {
       float d = length(vUv - vec2(0.5)) * 2.0;          // 0 = 가운데, 1 = 가장자리
-      vec3 edge = vec3(0.4287, 0.5457, 0.7529);         // rgb(175,195,225)를 계산용 값으로 바꾼 것
+      // 테두리 색 없이 흰 눈송이만: 가운데는 또렷, 가장자리로 갈수록 투명해짐
       vec3 c = vec3(1.0);
-      float a = 1.0;
-      if (d >= 1.0) { a = 0.0; }
-      else if (d > 0.6) { c = edge; a = mix(0.55, 0.0, (d - 0.6) / 0.4); }
-      else if (d > 0.38) { float k = (d - 0.38) / 0.22; c = mix(vec3(1.0), edge, k); a = mix(1.0, 0.55, k); }
+      float a = 1.0 - smoothstep(0.42, 1.0, d);
       if (a < 0.02) discard;
       gl_FragColor = vec4(c, a * uOpacity);
       #include <tonemapping_fragment>
