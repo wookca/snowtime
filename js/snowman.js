@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableOutline, SOFT_PART } from './outline.js';
+import { enableOutline, SOFT_PART, OUTLINE_LAYER } from './outline.js';
 import { TOON_STEPS } from './pixelstyle.js';
 
 // ─────────────────────────────────────────────
@@ -56,6 +56,8 @@ export class Snowman {
     }
     this.group.add(body);
     enableOutline(this.group, SOFT_PART);
+    // 눈·단추(작은 숯)는 외곽선 없이: 멀리서 작게 보이면 선 때문에 덕지덕지해 보임
+    this.group.traverse((o) => { if (o.isMesh && o.material === COAL) o.layers.disable(OUTLINE_LAYER); });
     scene.add(this.group);
   }
 

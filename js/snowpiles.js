@@ -49,7 +49,8 @@ function pileGeometry(rand) {
   return geo;
 }
 
-const pileMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+// 눈은 빛이 속으로 스며드는 투명한 흰색이라 그늘 쪽도 무겁지 않게: 푸른 빛을 살짝 스스로 내서 암부를 밝힘
+const pileMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x7f9cff, emissiveIntensity: 0.32 });
 const geoRand = rng(20261120);
 const GEOS = [0, 1, 2].map(() => pileGeometry(geoRand)); // 모양 3가지 (모두 같은 모양 세트)
 
