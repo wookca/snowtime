@@ -23,6 +23,7 @@ import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
 import { iconSVG, circleSVG, mountIcons, pixelizeAll, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
+import { mergeModel } from './merge.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
 import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
 const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
@@ -419,7 +420,7 @@ function loadCharacter(ch, variantId) {
     await dressModel(model, look, gltfLoader);
     model.userData.clips = base.userData.clips;
     model.userData.dims = measureBody(model, ch); // 모자까지 포함한 키 (이름표 높이)
-    return model;
+    return mergeModel(model); // 몸 + 악세사리를 메시 1개로 (그리기 명령 줄이기, js/merge.js)
   });
   modelCache.set(key, p);
   // 꾸미기 조합은 많으니 오래된 것은 버림 (최근 24개만)
