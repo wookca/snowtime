@@ -25,6 +25,7 @@ import { getSettings, onSettings } from './settings.js';
 import { toonMaterial } from './pixelstyle.js';
 import { mergeModel } from './merge.js';
 import { NIGHT, createNightSky, fadeOuter } from './night.js';
+import { addSnowSparkle, sparkleTime } from './sparkle.js';
 import { SLOTS, ITEMS, itemsOf, hasItem, DEFAULT_LOOK, encodeLook, decodeLook as decodeLookRaw, randomColors, isUnlocked, unlockItem, lockAll, onlyUnlocked, dressModel, buildItem } from './accessories.js';
 import { BODY_COLORS, EYE_COLORS, MOUTH_COLORS, paintBird } from './birdcolors.js';
 const decodeLook = (code) => decodeLookRaw(code, BODY_COLORS.length, EYE_COLORS.length, MOUTH_COLORS.length);
@@ -108,6 +109,7 @@ const ground = new THREE.Mesh(
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
+addSnowSparkle(ground.material); // 바람에 굴러가는 얼음 알갱이 반짝임 (js/sparkle.js)
 // 눈 위 그림자: 보통 그림자(검정 000000을 살짝 얹은 회색)에서 파랑(B)만 올린 색.
 // 흰 바닥 바로 위에 그림자만 그리는 판을 깔아, 그림자 진 곳만 물들임. 결과 ≈ 회색 그림자 + 파랑
 const SHADOW_COLOR = 0x0060ff; // 그림자 색: 검정에서 파랑을 올림 (초록을 조금 같이 올려 보라가 아닌 하늘색)
@@ -137,6 +139,7 @@ outer.renderOrder = -20; // 하늘·달·산맥(-30~-26) 다음 → 도트로 �
 // 나무 고리 너머 눈밭은 도트 무늬로 사라짐 → 뒤로 먼 산맥과 하늘 (js/night.js)
 const SKY_FADE = [24, 40]; // 맵 경계에서 이만큼 바깥부터 ~ 여기까지
 const setOuterFade = fadeOuter(outer.material, WORLD_RADIUS + SKY_FADE[0], WORLD_RADIUS + SKY_FADE[1]);
+addSnowSparkle(outer.material); // 맵 밖 눈밭도 같은 반짝임 (사라지는 효과 다음에 이어서)
 scene.add(outer);
 
 // 경계 표시 (은은한 선)
@@ -1707,6 +1710,7 @@ const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
+  sparkleTime.value = time;
   updateSnowAction(dt);
   updatePlayer(dt);
   snowballs.update(dt);

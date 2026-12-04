@@ -90,7 +90,11 @@ function makeSkirt() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   return new THREE.Mesh(g, skyMat(/* glsl */`void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    /* glsl */`uniform vec3 uCol; void main() { gl_FragColor = vec4(uCol, 1.0); ${COLOR_OUT} }`,
+    /* glsl */`uniform vec3 uCol;
+    void main() {
+      gl_FragColor = vec4(uCol, 1.0);
+      ${COLOR_OUT}
+    }`,
     { uCol: { value: new THREE.Color(NIGHT.sky) } }));
 }
 
