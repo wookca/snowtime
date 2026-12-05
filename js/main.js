@@ -87,9 +87,9 @@ const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerH
 
 // 눈새 그늘진 쪽: 그늘을 더 어둡게 하지 않고, 그늘 색의 파랑(B)만 올림.
 // 그늘엔 이 하늘 조명만 닿음 → 빨강·초록은 예전 그대로(세기를 맞춰서), 파랑만 더 (바닥 그림자 파랑의 절반 남짓)
-const SKY_TINT = new THREE.Color(0.17, 0.3, 1.0); // 밤: 위에서 오는 푸른 밤빛 (화이트밸런스를 푸르게)
+const SKY_TINT = new THREE.Color(0.08, 0.36, 1.0); // 밤: 위에서 오는 푸른 밤빛 (화이트밸런스를 푸르게)
 // 아래(땅)에서 올라오는 빛: 달빛을 받은 눈밭이 되비추는 밝은 하늘색 → 눈덩이 아랫면·그늘이 무거운 검정이 되지 않게
-const SNOW_BOUNCE = 0x6080ff;
+const SNOW_BOUNCE = 0x60aaff;
 scene.add(new THREE.HemisphereLight(SKY_TINT, SNOW_BOUNCE, 2.35));
 const sun = new THREE.DirectionalLight(NIGHT.moonLightCast, 2.15); // 이름은 sun 이지만 달빛. 비치는 빛은 푸른 흰색 (달 자체 색은 흰노랑 그대로)
 sun.castShadow = true;
