@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { charLight } from './pixelstyle.js';
 
 // ─────────────────────────────────────────────
 // 눈새 몸 색 · 눈 색 · 입(부리·발) 색 바꾸기 (세 줄 모두 12가지)
@@ -68,6 +69,7 @@ export function paintBird(model, bodyIdx, eyeIdx, mouthIdx) {
   model.traverse((o) => {
     if (!o.isMesh || !o.material?.map || o.userData.isAccessory) return;
     o.material = o.material.clone();
+    charLight(o.material); // 복사본엔 색 보정이 안 따라오므로 다시 붙임
     o.material.map = tex;
   });
 }

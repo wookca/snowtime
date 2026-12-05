@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { enableOutline } from './outline.js';
-import { TOON_STEPS } from './pixelstyle.js';
+import { TOON_STEPS, charLight } from './pixelstyle.js';
 
 // ─────────────────────────────────────────────
 // 악세사리 (꾸미기)
@@ -28,7 +28,7 @@ const matCache = new Map();
 function mat(color, opts = {}) {
   const key = `${color}|${JSON.stringify(opts)}`;
   if (!matCache.has(key)) {
-    matCache.set(key, new THREE.MeshToonMaterial({ color, gradientMap: TOON_STEPS, ...opts }));
+    matCache.set(key, charLight(new THREE.MeshToonMaterial({ color, gradientMap: TOON_STEPS, ...opts }))); // 캐릭터처럼 푸른 밤빛 덜 물들게
   }
   return matCache.get(key);
 }

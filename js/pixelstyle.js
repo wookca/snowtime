@@ -29,3 +29,23 @@ export function toonMaterial(src, extra = {}) {
     ...extra,
   });
 }
+
+// ─────────────────────────────────────────────
+// 캐릭터 색 보정: 밤 조명이 푸른색이라 눈새·악세사리 색까지 파랗게 물듦 → 캐릭터만 푸른 기운을 절반쯤 덜어냄
+// (빛 계산이 끝난 색에 빨강↑·파랑↓를 살짝 곱함. 밝기는 거의 그대로. 눈밭·나무·눈사람은 그대로 푸른 밤빛)
+// 세기를 바꾸려면 CHAR_WB 숫자만: (1,1,1)이면 보정 없음
+// ─────────────────────────────────────────────
+export const CHAR_WB = { value: new THREE.Vector3(1.5, 0.98, 0.64) };
+export function charLight(material) {
+  if (!material || material._charLight) return material; // 복사(clone)하면 이 표시와 보정이 같이 빠지므로 다시 붙일 수 있음
+  material._charLight = true;
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uCharWB = CHAR_WB;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uCharWB;')
+      .replace('#include <opaque_fragment>', 'outgoingLight *= uCharWB;\n#include <opaque_fragment>');
+  };
+  material.customProgramCacheKey = () => 'charLight';
+  material.needsUpdate = true;
+  return material;
+}

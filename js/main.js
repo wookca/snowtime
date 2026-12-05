@@ -22,7 +22,7 @@ import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
 import { iconSVG, circleSVG, mountIcons, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
-import { toonMaterial } from './pixelstyle.js';
+import { toonMaterial, charLight } from './pixelstyle.js';
 import { mergeModel } from './merge.js';
 import { NIGHT, createNightSky, fadeOuter } from './night.js';
 import { addSnowSurface, updateSnowSurface } from './sparkle.js';
@@ -478,7 +478,7 @@ function loadBaseCharacter(ch) {
         nextPart += labelParts(o, nextPart);
         const old = o.material;
         // 픽셀 텍스처: 확대해도 픽셀이 또렷하게 (glb 샘플러가 NEAREST)
-        o.material = toonMaterial(old, { color: new THREE.Color(0xffffff) }); // 밝음·중간·그늘 3단계 빛 (js/pixelstyle.js)
+        o.material = charLight(toonMaterial(old, { color: new THREE.Color(0xffffff) })); // 밝음·중간·그늘 3단계 빛 (js/pixelstyle.js)
       });
       root.add(mount);
 
