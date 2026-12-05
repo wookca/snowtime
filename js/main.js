@@ -1747,7 +1747,6 @@ function loop() {
   // 만화 외곽선: 가까울수록 살짝 두껍게
   outline.setThickness(THREE.MathUtils.clamp(1.6 * Math.sqrt(CAM_DIST / camera.position.distanceTo(lookAt)), 1, 2.4));
   outline.render(scene, camera);
-  campfire.renderFlames(renderer, scene, camera); // 불꽃은 선 없이 맨 마지막에
   requestAnimationFrame(loop);
 }
 

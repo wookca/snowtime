@@ -1,11 +1,9 @@
 import * as THREE from 'three';
-import { enableOutline, SOFT_PART } from './outline.js';
-
-const FLAME_LAYER = 3; // 불꽃만 따로 그리는 층: 외곽선을 다 그린 뒤 맨 마지막에 그림
+import { enableOutline, SOFT_PART, FLAME_PART } from './outline.js';
 
 // ─────────────────────────────────────────────
-// 모닥불: 큰 숲(짝수 채널) 맵 한가운데 (0, 0)
-// 돌 테두리 + 장작 + 일렁이는 불꽃(3겹) + 떠오르는 불티 + 바닥에 번지는 주황빛
+// 모닥불: 모든 맵 한가운데 (0, 0)
+// 돌 테두리 + 장작 + 위로 떠오르며 작아져 사라지는 불 큐브들 + 바닥에 번지는 주황빛
 // 눈새는 불 속으로 들어갈 수 없음 (가장자리를 따라 미끄러지듯 돌아감)
 // 날아온 눈덩이는 불에 닿으면 부서짐
 // ─────────────────────────────────────────────
@@ -16,24 +14,11 @@ const DIRT_R = 2.45;              // 눈이 녹아 땅이 드러난 곳 반지�
 const SLUSH_W = 1.2;              // 그 바깥 녹다 만 회색 눈 띠 폭 (2026-11-20 3배로 넓힘)
 export const MELT_R = DIRT_R + SLUSH_W; // 이 안(땅 + 녹다 만 눈)에서는 손에 든 눈덩이가 녹고, 눈을 모을 수 없음
 const BALL_BLOCK_R = 0.95 * SIZE, BALL_BLOCK_H = 1.3 * SIZE; // 눈덩이가 부서지는 불 크기
+const FIRE_CUBES = 64;            // 불 큐브 개수 (한 번에 그림)
 
 function rng(seed) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-
-// 각진(로우폴리) 불꽃 하나: 아래가 볼록하고 위로 뾰족한 물방울 모양
-function flameGeometry(h, r, seg = 6) {
-  const pts = [
-    new THREE.Vector2(0.0, 0),
-    new THREE.Vector2(r * 0.75, h * 0.08),
-    new THREE.Vector2(r, h * 0.28),
-    new THREE.Vector2(r * 0.72, h * 0.55),
-    new THREE.Vector2(r * 0.3, h * 0.82),
-    new THREE.Vector2(0.0, h),
-  ];
-  const g = new THREE.LatheGeometry(pts, seg);
-  return g.toNonIndexed();
 }
 
 // 바닥 불빛: 가운데가 진하고 바깥으로 사라지는 동그라미
@@ -145,40 +130,20 @@ export class Campfire {
       this.group.add(log);
     }
 
-    // 불꽃 3겹 (바깥 빨강 → 주황 → 안쪽 노랑). 빛을 받지 않는 재질이라 그늘 없이 늘 밝음
-    // 만화처럼 안쪽 겹이 바깥 겹 위에 비쳐 보이도록: 바깥 겹부터 차례로 그리고, 바깥 겹은 깊이를 남기지 않음
-    const layers = [
-      { color: 0xf0442a, h: 1.45, r: 0.42, n: 4, spread: 0.15 },
-      { color: 0xff9a1f, h: 1.0, r: 0.3, n: 3, spread: 0.09 },
-      { color: 0xffe14d, h: 0.58, r: 0.18, n: 2, spread: 0.05 },
-    ];
-    this.flames = [];
-    layers.forEach((L, li) => {
-      const mat = new THREE.MeshBasicMaterial({ color: L.color, depthWrite: li === layers.length - 1 });
-      for (let i = 0; i < L.n; i++) {
-        const k = i === 0 ? 1 : 0.62 + rand() * 0.2; // 가운데 하나는 크게, 옆은 작게
-        const f = new THREE.Mesh(flameGeometry(L.h * k, L.r * (i === 0 ? 1 : 0.75)), mat);
-        const a = rand() * Math.PI * 2, d = i === 0 ? 0 : L.spread + rand() * 0.06;
-        f.position.set(Math.cos(a) * d, 0.12, Math.sin(a) * d);
-        f.rotation.y = rand() * Math.PI;
-        f.renderOrder = 2 + li;
-        f.layers.set(FLAME_LAYER); // 불꽃은 선 없음. 선 그리기에 끼지 않으니 장작 선도 불에 따라 바뀌지 않음
-        this.group.add(f);
-        this.flames.push({ mesh: f, base: f.position.clone(), ph: rand() * 10, sp: 7 + rand() * 4, lean: i === 0 ? 0.05 : 0.18 });
-      }
-    });
-
-    // 떠오르는 불티
-    const emberMat = new THREE.MeshBasicMaterial({ color: 0xffb030 });
-    const emberGeo = new THREE.OctahedronGeometry(0.035, 0);
-    this.embers = [];
-    for (let i = 0; i < 12; i++) {
-      const m = new THREE.Mesh(emberGeo, emberMat);
-      this.group.add(m);
-      const e = { mesh: m, t: rand(), life: 1.2 + rand() * 0.8, x: 0, z: 0, vx: 0, vz: 0, rand };
-      this.resetEmber(e, true);
-      this.embers.push(e);
-    }
+    // 불: 작은 큐브들이 장작 가운데서 생겨 흔들리며 위로 떠오르고, 점점 작아지며 사라짐 (픽셀 느낌)
+    //  색은 올라갈수록 노랑 → 주황 → 빨강 → 검붉은색으로 딱딱 끊어서 바뀜. 빛을 받지 않아 늘 밝음
+    //  한 번에 그리기(InstancedMesh). 외곽선은 없지만, 앞에 선 눈새 선은 불 위에도 그대로 보이게
+    //  선 그리기에 '불(가리기만 함)'로 끼워 넣음 (outline.js FLAME_PART)
+    const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+    cubeGeo.setAttribute('partId', new THREE.BufferAttribute(new Float32Array(cubeGeo.attributes.position.count).fill(FLAME_PART), 1));
+    this.fireMesh = new THREE.InstancedMesh(cubeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), FIRE_CUBES);
+    this.fireMesh.frustumCulled = false;
+    enableOutline(this.fireMesh, FLAME_PART);
+    this.group.add(this.fireMesh);
+    this.cubes = [];
+    for (let i = 0; i < FIRE_CUBES; i++) { const c = { rand }; this.resetCube(c, true); this.cubes.push(c); }
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler();
+    this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Color();
 
     // 눈 녹은 땅: 겨울의 차가운 회색빛 언 땅 + 가장자리는 녹다 만 회색 눈 (둘 다 울퉁불퉁한 모양, 선 없음)
     const flat = (color, offset) => new THREE.MeshStandardMaterial({ color, roughness: 1, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
@@ -218,12 +183,18 @@ export class Campfire {
     this.lightBase = 9;
   }
 
-  resetEmber(e, first) {
-    const r = e.rand;
-    e.t = first ? r() * e.life : 0;
-    e.x = (r() - 0.5) * 0.35; e.z = (r() - 0.5) * 0.35;
-    e.vx = (r() - 0.5) * 0.3; e.vz = (r() - 0.5) * 0.3;
-    e.life = 1.2 + r() * 0.8;
+  resetCube(c, first) {
+    const r = c.rand;
+    const big = r() < 0.35;                         // 일부는 크게 → 아래쪽이 넓은 불 모양
+    c.life = big ? 0.7 + r() * 0.35 : 0.9 + r() * 0.8;
+    c.t = first ? r() * c.life : 0;
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (big ? 0.18 : 0.26);
+    c.x = Math.cos(a) * d; c.z = Math.sin(a) * d;
+    c.vy = big ? 0.55 + r() * 0.3 : 0.9 + r() * 0.7;  // 위로 떠오르는 빠르기
+    c.vx = (r() - 0.5) * 0.18; c.vz = (r() - 0.5) * 0.18;
+    c.size = big ? 0.24 + r() * 0.1 : 0.09 + r() * 0.1;
+    c.ph = r() * 10; c.spin = (r() - 0.5) * 5;
+    c.rx = r() * 3; c.ry = r() * 3;
   }
 
   setVisible(v) {
@@ -236,42 +207,27 @@ export class Campfire {
     if (!this.group.visible) return;
     this.time += dt;
     const t = this.time;
-    for (const f of this.flames) {
-      const n1 = Math.sin(t * f.sp + f.ph), n2 = Math.sin(t * f.sp * 1.7 + f.ph * 2.3);
-      const sy = 1 + 0.16 * n1 + 0.07 * n2;
-      const sxz = 1 - 0.08 * n1;
-      f.mesh.scale.set(sxz, sy, sxz);
-      f.mesh.rotation.x = f.lean * Math.sin(t * 2.3 + f.ph) + 0.05 * n2;
-      f.mesh.rotation.z = f.lean * Math.cos(t * 1.9 + f.ph);
-      f.mesh.rotation.y += dt * 0.8;
-    }
-    for (const e of this.embers) {
-      e.t += dt;
-      if (e.t >= e.life) this.resetEmber(e, false);
-      const k = e.t / e.life;
-      e.mesh.position.set(e.x + e.vx * e.t + Math.sin(t * 3 + e.life * 9) * 0.06, 0.55 + k * 1.9, e.z + e.vz * e.t);
-      e.mesh.scale.setScalar(1 - k * 0.8);
-      e.mesh.rotation.y += dt * 4;
-    }
+    const m = this._m, q = this._q, e = this._e, p = this._p, sc = this._s, col = this._c;
+    this.cubes.forEach((c, i) => {
+      c.t += dt;
+      if (c.t >= c.life) this.resetCube(c, false);
+      const k = c.t / c.life;                         // 0 생김 ~ 1 사라짐
+      const sway = Math.sin(t * 3.1 + c.ph) * 0.05 * k;
+      p.set(c.x + c.vx * c.t + sway, 0.22 + c.vy * c.t, c.z + c.vz * c.t);
+      const s0 = c.size * (k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88 * 0.95); // 잠깐 커졌다가 점점 작아짐
+      sc.setScalar(Math.max(0.001, s0));
+      e.set(c.rx + c.spin * c.t, c.ry + c.spin * 0.7 * c.t, 0);
+      q.setFromEuler(e);
+      this.fireMesh.setMatrixAt(i, m.compose(p, q, sc));
+      col.setHex(k < 0.18 ? 0xffe14d : k < 0.42 ? 0xff9a1f : k < 0.72 ? 0xf0442a : 0xa8231c);
+      this.fireMesh.setColorAt(i, col);
+    });
+    this.fireMesh.instanceMatrix.needsUpdate = true;
+    if (this.fireMesh.instanceColor) this.fireMesh.instanceColor.needsUpdate = true;
     const flick = 1 + 0.12 * Math.sin(t * 11.3) + 0.08 * Math.sin(t * 17.9 + 1.3);
     this.light.intensity = this.lightBase * flick;
     this.glow.material.opacity = 0.42 * (0.94 + 0.06 * flick);
     this.glow.scale.setScalar(0.97 + 0.03 * flick);
-  }
-
-  // 외곽선까지 다 그린 다음 불러서 불꽃을 맨 위에 그림 (앞에 있는 눈새·장작에는 가려짐)
-  renderFlames(renderer, scene, camera) {
-    if (!this.group.visible) return;
-    const bg = scene.background, mask = camera.layers.mask, ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate;
-    scene.background = null;
-    camera.layers.set(FLAME_LAYER);
-    renderer.autoClear = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.render(scene, camera);
-    scene.background = bg;
-    camera.layers.mask = mask;
-    renderer.autoClear = ac;
-    renderer.shadowMap.autoUpdate = sh;
   }
 
   // 눈새 발 위치를 불 바깥으로 밀어냄 (안으로 들어가려 하면 둘레를 따라 미끄러짐)

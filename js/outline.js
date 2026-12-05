@@ -18,6 +18,7 @@ export const OUTLINE_LAYER = 1;
 const DEPTH_RANGE = 80; // 깊이 저장 범위(월드 단위)
 export const FADE_NEAR = 35, FADE_FAR = 110; // 110: 먼 숲까지 희미하게 보이게 (예전 90) // 안개와 같은 거리(js/main.js): 멀리 있는 선도 안개처럼 옅어짐
 export const SOFT_PART = 202; // 이 부위 번호는 얇은 회색 선 (눈무더기 등 눈새가 아닌 환경물)
+export const FLAME_PART = 250; // 불 큐브: 자기 선은 없고 뒤의 선을 가리기만 함 (앞에 선 눈새 선은 불 위에도 보임)
 
 // 맵 밖 나무처럼 여러 개를 한 번에 그리는 물체(InstancedMesh)가
 // 카메라와 내 눈새 사이를 가리면 그 부분만 뚫어서 보이게 함 (나무 재질과 외곽선 그리기에 같이 씀)
@@ -69,8 +70,9 @@ const idMaterial = new THREE.ShaderMaterial({
     ${SEE_THROUGH_GLSL}
     void main() {
       #ifdef USE_INSTANCING
-        if (seeThroughCut(vWorld, cameraPosition)) discard;
+        if (vPart < ${FLAME_PART}.0 - 0.5 && seeThroughCut(vWorld, cameraPosition)) discard;
       #endif
+      if (vWorld.y < -0.01) discard; // 땅속에 묻힌 부분(모닥불 돌 아랫부분 등)은 선을 만들지 않음
       float d = clamp(vDepth / ${DEPTH_RANGE.toFixed(1)}, 0.0, 0.9999);
       float hi = floor(d * 255.0) / 255.0;
       float lo = fract(d * 255.0);
@@ -114,7 +116,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
       for (int i = 0; i < 4; i++) {
         vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
         vec4 n = texture2D(tId, vUv + o * texel);
-        if (n.a < 0.5) continue;
+        if (n.a < 0.5 || abs(n.r * 255.0 - ${FLAME_PART}.0) < 0.5) continue; // 빈 곳이나 불 큐브 쪽으로는 선 없음
         float dn = depthOf(n);
         bool line = false;
         if (!a) line = true;
