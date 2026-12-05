@@ -11,7 +11,7 @@ import { Imprints, landedCheck } from './imprints.js';
 import { addTrees, setTreeFocus } from './trees.js';
 import { SnowPiles, pickReach } from './snowpiles.js';
 import { Campfire, FIRE_BLOCK_R } from './campfire.js';
-import { Snowman, SNOWMAN_BLOCK_R, SNOWMAN_CHANNELS } from './snowman.js';
+import { Snowman, SNOWMAN_BLOCK_R, SNOWMAN_CHANNELS, SNOWMAN_POS } from './snowman.js';
 import { PILE_MAX_SMALL, PILE_MAX_BIG } from './pilelogic.js';
 import { playStep, playPack, playPackDone, playShatter, playChirp, isSoundOn, setSoundOn, isBgmOn, setBgmOn, getSfxVol, setSfxVol, getBgmVol, setBgmVol, VOL_DEFAULT } from './sound.js';
 import { track, count, setContext, setPlaying } from './analytics.js';
@@ -124,9 +124,9 @@ scene.add(shadowCatcher);
 const footprints = new Footprints(scene, NIGHT.footprint);
 const imprints = new Imprints(scene, renderer, NIGHT.footprint); // 넘어진 자리에 남는 눈새 모양 자국
 const snowPiles = new SnowPiles(scene); // 바닥 눈무더기 (클릭하면 걸어가서 바로 눈덩이를 집음)
-const campfire = new Campfire(scene); // 큰 숲 한가운데 모닥불 (큰 숲에서만 보임)
-snowPiles.blocked = (p) => campfire.inMeltZone(p, 0.8);
-const snowman = new Snowman(scene); // 채널 1 한가운데 눈사람 과녁 (혼자 할 때도 맞힐 곳)
+const campfire = new Campfire(scene); // 맵 한가운데 모닥불 (모든 맵, 2026-12-05부터 숲에도)
+snowPiles.blocked = (p) => campfire.inMeltZone(p, 0.8) || snowman.near(p, 1.6);
+const snowman = new Snowman(scene); // 채널 1 눈사람 과녁 (한가운데는 모닥불이라 왼쪽 앞으로 비켜 섬, js/snowman.js SNOWMAN_POS)
 
 // 바깥 눈밭 (경계 밖, 그림자 없이 멀리까지)
 const outer = new THREE.Mesh(
@@ -402,7 +402,7 @@ function applyMap(ch) {
   setWorldRadius(map.radius);
   // 눈무더기: 혼자 하기면 내 컴퓨터가 놓고, 온라인이면 서버 목록이 올 때까지 비워 둠
   // (예전엔 임시로 놓았다가 1초 뒤 서버 목록으로 바뀌어서 맵이 다시 그려지는 것처럼 보였음)
-  campfire.setVisible(key === 'big'); // 눈무더기보다 먼저 (모닥불 둘레엔 더미를 안 놓음)
+  campfire.setVisible(true); // 모든 맵 한가운데 (눈무더기보다 먼저: 모닥불 둘레엔 더미를 안 놓음)
   if (state.online) snowPiles.clear();
   else startLocalPiles();
   clampToWorld(player.position);
@@ -1402,7 +1402,7 @@ function clampToWorld(v) {
   const d = Math.hypot(v.x, v.z);
   if (d > max) { v.x *= max / d; v.z *= max / d; }
   v.y = 0;
-  campfire.pushOut(v); // 큰 숲 모닥불 안으로는 못 들어감
+  campfire.pushOut(v); // 한가운데 모닥불 안으로는 못 들어감
   snowman?.pushOut(v); // 채널 1 눈사람도 뚫고 못 지나감
   return v;
 }
@@ -1524,14 +1524,17 @@ function updatePlayer(dt) {
   if (moving) {
     const len = Math.min(move.length(), 1);
     const dir = move.clone().normalize();
-    // 모닥불·눈사람(둘 다 맵 한가운데)에 막히면: 클릭으로 가는 중엔 둘레를 따라 돌아가고, 방향키면 그쪽으로만 안 움직임
-    const blockR = campfire.active ? FIRE_BLOCK_R : snowman?.active ? SNOWMAN_BLOCK_R : 0;
-    if (blockR) {
-      const step = moveSpeed() * len * dt;
-      const nx = player.position.x + dir.x * step, nz = player.position.z + dir.z * step;
-      const d = Math.hypot(player.position.x, player.position.z);
+    // 모닥불(한가운데)·눈사람(옆)에 막히면: 클릭으로 가는 중엔 둘레를 따라 돌아가고, 방향키면 그쪽으로만 안 움직임
+    const blockers = [];
+    if (campfire.active) blockers.push([0, 0, FIRE_BLOCK_R]);
+    if (snowman?.active) blockers.push([SNOWMAN_POS.x, SNOWMAN_POS.z, SNOWMAN_BLOCK_R]);
+    const step = moveSpeed() * len * dt;
+    for (const [cx, cz, blockR] of blockers) {
+      const px = player.position.x - cx, pz = player.position.z - cz;
+      const nx = px + dir.x * step, nz = pz + dir.z * step;
+      const d = Math.hypot(px, pz);
       if (Math.hypot(nx, nz) < blockR + 0.02 && d > 1e-4) {
-        const ux = player.position.x / d, uz = player.position.z / d; // 불 바깥쪽 방향
+        const ux = px / d, uz = pz / d; // 장애물 바깥쪽 방향
         const inward = dir.x * ux + dir.z * uz;
         if (inward < 0) {
           if (state.target && !dirInput()) {

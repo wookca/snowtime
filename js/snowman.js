@@ -10,6 +10,7 @@ import { TOON_STEPS } from './pixelstyle.js';
 // 환경물이라 검은 선 대신 눈더미처럼 연한 회색 선
 // ─────────────────────────────────────────────
 export const SNOWMAN_CHANNELS = [1]; // 눈사람이 있는 채널
+export const SNOWMAN_POS = { x: -8, z: -4 }; // 맵 한가운데는 모닥불 자리라 왼쪽 앞으로 비켜 섬 (2026-12-05)
 const BODY_R = 0.66;                  // 몸통(맨 아래 눈덩이) 반지름
 export const SNOWMAN_BLOCK_R = BODY_R + 0.42; // 새 발 위치가 이 안으로는 못 들어옴 (몸통 + 새 두께)
 const BALL_R = BODY_R + 0.08, BALL_H = 2.15;  // 눈덩이가 맞는 범위 (원통)
@@ -55,6 +56,7 @@ export class Snowman {
       body.add(arm);
     }
     this.group.add(body);
+    this.group.position.set(SNOWMAN_POS.x, 0, SNOWMAN_POS.z);
     enableOutline(this.group, SOFT_PART);
     // 눈·단추(작은 숯)는 외곽선 없이: 멀리서 작게 보이면 선 때문에 덕지덕지해 보임
     this.group.traverse((o) => { if (o.isMesh && o.material === COAL) o.layers.disable(OUTLINE_LAYER); });
@@ -76,16 +78,22 @@ export class Snowman {
   // 새 발 위치를 눈사람 바깥으로 밀어냄
   pushOut(v) {
     if (!this.group.visible) return v;
-    const d = Math.hypot(v.x, v.z);
+    const dx = v.x - SNOWMAN_POS.x, dz = v.z - SNOWMAN_POS.z;
+    const d = Math.hypot(dx, dz);
     if (d >= SNOWMAN_BLOCK_R) return v;
-    if (d < 1e-4) { v.z = SNOWMAN_BLOCK_R; return v; }
-    v.x *= SNOWMAN_BLOCK_R / d; v.z *= SNOWMAN_BLOCK_R / d;
+    if (d < 1e-4) { v.z = SNOWMAN_POS.z + SNOWMAN_BLOCK_R; return v; }
+    v.x = SNOWMAN_POS.x + dx * SNOWMAN_BLOCK_R / d; v.z = SNOWMAN_POS.z + dz * SNOWMAN_BLOCK_R / d;
     return v;
+  }
+
+  // 이 자리가 눈사람 둘레(반지름 r) 안인지 (눈무더기를 눈사람에 겹쳐 놓지 않게)
+  near(p, r = 1.5) {
+    return this.group.visible && Math.hypot(p.x - SNOWMAN_POS.x, p.z - SNOWMAN_POS.z) < r;
   }
 
   // 눈덩이가 눈사람에 닿았는지 (닿으면 흔들림 시작)
   hitsBall(pos) {
-    const hit = this.group.visible && pos.y < BALL_H && Math.hypot(pos.x, pos.z) < BALL_R;
+    const hit = this.group.visible && pos.y < BALL_H && Math.hypot(pos.x - SNOWMAN_POS.x, pos.z - SNOWMAN_POS.z) < BALL_R;
     if (hit) { this.wob = 1; this.t = 0; }
     return hit;
   }
