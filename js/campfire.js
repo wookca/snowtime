@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableOutline, SOFT_PART, FLAME_PART, BURIED_PART, FIRE_LAYER } from './outline.js';
+import { enableOutline, SOFT_PART, FLAME_PART, BURIED_PART, WOOD_PART, FIRE_LAYER } from './outline.js';
 
 // ─────────────────────────────────────────────
 // 모닥불: 모든 맵 한가운데 (0, 0)
@@ -103,24 +103,27 @@ export class Campfire {
       }
     }
 
-    // 장작: 가운데로 기대어 세운 원뿔 모양(티피) 5개 + 그 사이사이 바닥에 방사형으로 놓인 5개
-    //  (서로 뚫고 들어가지 않게: 깔린 장작은 세운 장작 사이 각도에, 가운데는 비워 둠)
-    // 장작 색: 불빛을 받은 깔린 장작 색(화면 #b84a19)으로 통일. 세운 장작은 바깥면이 불빛 반대라 시커멓게 보였음
-    //  → 바탕색은 낮추고 스스로 빛나는 색(emissive)으로 채워, 어느 쪽을 보든 비슷한 주황 갈색. 면 음영만 살짝 남음
+    // 장작: 세운 장작 5개(원뿔 모양) + 그 사이사이 바닥에 방사형으로 깔린 5개
+    //  통나무끼리 뚫고 들어가지 않게: 세운 장작은 위끝을 반지름 TOP_R 원 위에 하나씩 따로 둠 → 위에서 보면 나이테 면 5개
+    //  깔린 장작은 세운 장작 사이 각도, 가운데는 비워 둠
+    //  색: 불빛을 받은 주황 갈색으로 통일 — 바탕색은 낮추고 스스로 빛나는 색(emissive)으로 채워 방향에 따라 시커메지지 않게
     const logMat = new THREE.MeshStandardMaterial({ color: 0x4a2412, emissive: 0xb84a19, emissiveIntensity: 0.8, roughness: 1, flatShading: true });
-    const endMat = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 1, flatShading: true });
-    const logGeo = new THREE.CylinderGeometry(0.075, 0.095, 1.0, 6);
+    const endMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, emissive: 0xc98a50, emissiveIntensity: 0.8, roughness: 1, flatShading: true }); // 나이테 면: 밝은 나무색 (흰색 아님)
     const LOGS = 5;
+    const BOT_R = 0.55, TOP_R = 0.15, TOP_H = 0.86;   // 아래끝 반지름, 위끝 반지름, 위끝 높이
+    const len = Math.hypot(BOT_R - TOP_R, TOP_H);
+    const lean = Math.atan2(BOT_R - TOP_R, TOP_H);
+    const logGeo = new THREE.CylinderGeometry(0.075, 0.095, len, 6);
     for (let i = 0; i < LOGS; i++) {
       const a = (i / LOGS) * Math.PI * 2 + 0.3;
       const log = new THREE.Mesh(logGeo, [logMat, endMat, endMat]);
-      const lean = 0.55; // 기울기 (라디안)
-      log.position.set(Math.cos(a) * 0.28, 0.43, Math.sin(a) * 0.28);
+      const mr = (BOT_R + TOP_R) / 2;
+      log.position.set(Math.cos(a) * mr, TOP_H / 2 + 0.02, Math.sin(a) * mr);
       log.rotation.order = 'YXZ';
       log.rotation.y = -a + Math.PI / 2;
       log.rotation.x = -lean;
       log.castShadow = true;
-      enableOutline(log, SOFT_PART);
+      enableOutline(log, WOOD_PART);
       this.group.add(log);
     }
     const lyingGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.46, 6);
@@ -128,10 +131,10 @@ export class Campfire {
     for (let i = 0; i < LOGS; i++) {
       const a = ((i + 0.5) / LOGS) * Math.PI * 2 + 0.3; // 세운 장작 사이
       const log = new THREE.Mesh(lyingGeo, [logMat, endMat, endMat]);
-      log.position.set(Math.cos(a) * 0.4, 0.075, Math.sin(a) * 0.4);
+      log.position.set(Math.cos(a) * 0.4, 0.07, Math.sin(a) * 0.4);
       log.rotation.y = -a;
       log.castShadow = true;
-      enableOutline(log, SOFT_PART);
+      enableOutline(log, WOOD_PART);
       this.group.add(log);
     }
 

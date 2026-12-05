@@ -19,7 +19,9 @@ const DEPTH_RANGE = 80; // 깊이 저장 범위(월드 단위)
 export const FADE_NEAR = 35, FADE_FAR = 110; // 110: 먼 숲까지 희미하게 보이게 (예전 90) // 안개와 같은 거리(js/main.js): 멀리 있는 선도 안개처럼 옅어짐
 export const SOFT_PART = 202; // 이 부위 번호는 얇은 회색 선 (눈무더기 등 눈새가 아닌 환경물)
 export const BURIED_PART = 210; // 땅에 박힌 환경물(모닥불 돌): 연한 선, 단 땅에 닿는 아랫부분 바깥에는 선을 안 그림
-const GROUND_BAND = 0.04;      // 이 높이 아래는 '땅에 닿은 부분'
+export const WOOD_PART = 211;   // 장작: 짙은 갈색 선, 땅에 닿는 아랫부분 바깥에는 선 없음
+const WOOD_LINE = 0x4a2412;      // 장작 선 색 (화면 색 그대로)
+const GROUND_BAND = 0.05;      // 이 높이 아래는 '땅에 닿은 부분'
 export const FLAME_PART = 250; // (예전 방식, 지금은 안 씀)
 export const FIRE_LAYER = 3;  // 불 큐브: 선 계산에는 안 들어가고, 선을 다 구한 뒤 불이 더 앞인 곳만 선을 가림
 
@@ -79,7 +81,7 @@ const idMaterial = new THREE.ShaderMaterial({
       float d = clamp(vDepth / ${DEPTH_RANGE.toFixed(1)}, 0.0, 0.9999);
       float hi = floor(d * 255.0) / 255.0;
       float lo = fract(d * 255.0);
-      bool touch = abs(vPart - ${BURIED_PART}.0) < 0.5 && vWorld.y < ${GROUND_BAND.toFixed(3)};
+      bool touch = (abs(vPart - ${BURIED_PART}.0) < 0.5 || abs(vPart - ${WOOD_PART}.0) < 0.5) && vWorld.y < ${GROUND_BAND.toFixed(3)};
       gl_FragColor = vec4(vPart / 255.0, hi, lo, touch ? 0.75 : 1.0); // 알파 0.75 = 땅에 닿은 부분 표시
     }`,
   toneMapped: false,
@@ -93,6 +95,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
     thickness: { value: 2 },
     depthThreshold: { value: 0.06 },
     color: { value: new THREE.Color(0x1b1726) }, // 바깥선: 아주 진한 남보라 (도트 그림 느낌)
+    woodColor: { value: new THREE.Color().setRGB(((WOOD_LINE >> 16) & 255) / 255, ((WOOD_LINE >> 8) & 255) / 255, (WOOD_LINE & 255) / 255) }, // 장작 선: 짙은 갈색
     softColor: { value: new THREE.Color().setRGB(((NIGHT.pileLine >> 16) & 255) / 255, ((NIGHT.pileLine >> 8) & 255) / 255, (NIGHT.pileLine & 255) / 255) }, // 눈무더기 선: 바닥보다 한 단계 짙은 색. 이 패스는 색 변환 없이 그대로 나가므로 화면 색 값을 그대로 넣음
   },
   vertexShader: /* glsl */`
@@ -106,10 +109,12 @@ const edgeMaterial = new THREE.ShaderMaterial({
     uniform float depthThreshold;
     uniform vec3 color;
     uniform vec3 softColor;
+    uniform vec3 woodColor;
     varying vec2 vUv;
     float depthOf(vec4 c) { return (c.g + c.b / 255.0) * ${DEPTH_RANGE.toFixed(1)}; }
     // 부드러운 선 대상(눈무더기 등, 부위 번호 ${SOFT_PART}): 선을 절반 두께, 쿨톤 회색으로
     // 202~209 모두 부드러운 선 (눈사람처럼 한 물체 안에 부위가 여럿이면 202, 203, 204 ... 로 나눠서 부위 경계에도 연한 선)
+    bool wood(vec4 c) { return c.a > 0.5 && abs(c.r * 255.0 - ${WOOD_PART}.0) < 0.5; }
     bool soft(vec4 c) { float id = c.r * 255.0; return c.a > 0.5 && ((id > ${SOFT_PART}.0 - 0.5 && id < ${SOFT_PART}.0 + 7.5) || abs(id - ${BURIED_PART}.0) < 0.5); }
     // 픽셀 외곽선: 낮은 해상도 화면에서 딱 1픽셀, 반투명 없이 또렷하게
     //  - 바깥 테두리: 물체 바로 바깥 픽셀에 (도트 그림의 바깥선처럼)
@@ -118,7 +123,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
       vec4 c = texture2D(tId, vUv);
       bool a = c.a > 0.5;
       float dc = a ? depthOf(c) : 1e9;
-      float hard = 0.0, softE = 0.0, nearD = 1e9;
+      float hard = 0.0, softE = 0.0, woodE = 0.0, nearD = 1e9;
       for (int i = 0; i < 4; i++) {
         vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
         vec4 n = texture2D(tId, vUv + o * texel);
@@ -130,14 +135,17 @@ const edgeMaterial = new THREE.ShaderMaterial({
         else if (abs(n.r - c.r) > 0.5 / 255.0 || abs(dc - dn) > depthThreshold * max(1.0, dn * 0.15)) line = dc > dn + 0.0001;
         if (!line) continue;
         nearD = min(nearD, dn);
-        if (soft(n) && (!a || soft(c))) softE = 1.0; else hard = 1.0;
+        // 선 색은 앞에 있는 물체(선 주인) 기준: 장작이면 갈색, 눈·돌이면 연한 선. 단 눈새 등 진한 선 물체 위에 걸치면 진한 선
+        if (wood(n) && (!a || soft(c) || wood(c))) woodE = 1.0;
+        else if (soft(n) && (!a || soft(c) || wood(c))) softE = 1.0; else hard = 1.0;
       }
       // 선은 불이 없는 것처럼 먼저 구하고, 그 자리에 선 주인보다 앞에 있는 불이 있으면 불이 선을 덮음
       //  → 불 뒤 장작 선은 불에 가려지고(불에 테두리가 생기지 않음), 불 앞 눈새 선은 불 위에도 보임
       vec4 f = texture2D(tFire, vUv);
-      if ((hard > 0.5 || softE > 0.5) && f.a > 0.5 && depthOf(f) < nearD) discard;
+      if ((hard > 0.5 || softE > 0.5 || woodE > 0.5) && f.a > 0.5 && depthOf(f) < nearD) discard;
       float fade = 1.0 - smoothstep(${FADE_NEAR.toFixed(1)}, ${FADE_FAR.toFixed(1)}, nearD); // 멀수록 옅게 (안개처럼)
       if (hard > 0.5) { gl_FragColor = vec4(color, fade); return; }
+      if (woodE > 0.5) { gl_FragColor = vec4(woodColor, fade); return; }
       if (softE > 0.5) { gl_FragColor = vec4(softColor, fade); return; }
       discard;
     }`,
