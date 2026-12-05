@@ -10,7 +10,7 @@ import * as THREE from 'three';
 // ─────────────────────────────────────────────
 const D = THREE.MathUtils.degToRad;
 export const NIGHT = {
-  sky: 0x0f3a72,          // 하늘 위쪽 = 안개 색
+  sky: 0x1558a6,          // 하늘 위쪽 = 안개 색
   moonLight: 0xfff0c8,    // 달빛: 은은한 노란기 도는 흰색
   moonLightCast: 0xc6dcff, // 바닥·나무·눈새에 비치는 달빛: 연한 푸른 흰색 (캐릭터 색이 덜 물들게 2026-12-05 푸른 기운을 덜어냄)
   moonAz: Math.PI,        // 달 방위 (세상 기준, atan2(x, z)). π = -z 쪽. 입장하면 이쪽을 보며 시작 (main.js pickSpawn)
@@ -69,7 +69,7 @@ function makeMoon() {
     }`, {
     uCenter: { value: new THREE.Vector2() }, uR: { value: 10 },
     uMoon: { value: new THREE.Color(0xfff4d2) }, uRim: { value: new THREE.Color(0xf1e3b6) }, uSpot: { value: new THREE.Color(0xe9dbab) },
-    uH1: { value: new THREE.Color(0x3c6e9b) }, uH2: { value: new THREE.Color(0x6488a6) }, uH3: { value: new THREE.Color(0x9c9886) },
+    uH1: { value: new THREE.Color(0x579fe1) }, uH2: { value: new THREE.Color(0x91c5f1) }, uH3: { value: new THREE.Color(0xe2dcc2) },
   });
   const s = Math.tan(MOON_R * HALO) * R * 2.2;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s, s), m);
@@ -237,13 +237,13 @@ export function createNightSky(scene) {
   // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
   const back = makeRange({
     seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
-    rock: [0x275781, 0x2d608c, 0x356b9b], snow: [0x3d76a8, 0x4b85b9, 0x609ccf], haze: NIGHT.sky,
+    rock: [0x397ebb, 0x418bcb, 0x4d9be1], snow: [0x58abf4, 0x67b7ff, 0x76c0ff], haze: NIGHT.sky,
     snowY: -1, snowW: 6, hazeFrom: D(4.5), hazeTo: D(1.2),
   });
   // 앞 산맥: 낮고 조금 더 진함
   const front = makeRange({
     seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0.35,
-    rock: [0x204e75, 0x25557f, 0x2b5f8b], snow: [0x366ea0, 0x427eb1, 0x528cc0], haze: NIGHT.sky,
+    rock: [0x2e71aa, 0x367bb8, 0x3e8aca], snow: [0x4ea0e8, 0x5fb6ff, 0x6dbaff], haze: NIGHT.sky,
     snowY: -6, snowW: 5, hazeFrom: D(2.8), hazeTo: D(0.3),
   });
   // 산 아래 받침: 수평선 아래 전부를 산맥 맨 아래 색으로 채움 → 원판 같은 바깥 눈밭 아래로 구멍이 안 보임
