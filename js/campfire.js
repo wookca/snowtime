@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableOutline, SOFT_PART, FLAME_PART, BURIED_PART } from './outline.js';
+import { enableOutline, SOFT_PART, FLAME_PART, BURIED_PART, FIRE_LAYER } from './outline.js';
 
 // ─────────────────────────────────────────────
 // 모닥불: 모든 맵 한가운데 (0, 0)
@@ -103,8 +103,11 @@ export class Campfire {
       }
     }
 
-    // 장작: 가운데로 기대어 세운 원뿔 모양(티피) 5개 + 바닥에 놓인 2개
-    const logMat = new THREE.MeshStandardMaterial({ color: 0x8a5634, roughness: 1, flatShading: true });
+    // 장작: 가운데로 기대어 세운 원뿔 모양(티피) 5개 + 그 사이사이 바닥에 방사형으로 놓인 5개
+    //  (서로 뚫고 들어가지 않게: 깔린 장작은 세운 장작 사이 각도에, 가운데는 비워 둠)
+    // 장작 색: 불빛을 받은 깔린 장작 색(화면 #b84a19)으로 통일. 세운 장작은 바깥면이 불빛 반대라 시커멓게 보였음
+    //  → 바탕색은 낮추고 스스로 빛나는 색(emissive)으로 채워, 어느 쪽을 보든 비슷한 주황 갈색. 면 음영만 살짝 남음
+    const logMat = new THREE.MeshStandardMaterial({ color: 0x4a2412, emissive: 0xb84a19, emissiveIntensity: 0.8, roughness: 1, flatShading: true });
     const endMat = new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 1, flatShading: true });
     const logGeo = new THREE.CylinderGeometry(0.075, 0.095, 1.0, 6);
     const LOGS = 5;
@@ -120,11 +123,13 @@ export class Campfire {
       enableOutline(log, SOFT_PART);
       this.group.add(log);
     }
-    for (let i = 0; i < 2; i++) {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.15, 6), [logMat, endMat, endMat]);
-      log.rotation.z = Math.PI / 2;
-      log.rotation.y = i ? 1.9 : 0.35;
-      log.position.y = 0.085;
+    const lyingGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.46, 6);
+    lyingGeo.rotateZ(Math.PI / 2); // 길이 방향을 x축으로 눕힘
+    for (let i = 0; i < LOGS; i++) {
+      const a = ((i + 0.5) / LOGS) * Math.PI * 2 + 0.3; // 세운 장작 사이
+      const log = new THREE.Mesh(lyingGeo, [logMat, endMat, endMat]);
+      log.position.set(Math.cos(a) * 0.4, 0.075, Math.sin(a) * 0.4);
+      log.rotation.y = -a;
       log.castShadow = true;
       enableOutline(log, SOFT_PART);
       this.group.add(log);
@@ -133,12 +138,12 @@ export class Campfire {
     // 불: 작은 큐브들이 장작 가운데서 생겨 흔들리며 위로 떠오르고, 점점 작아지며 사라짐 (픽셀 느낌)
     //  색은 올라갈수록 노랑 → 주황 → 빨강 → 검붉은색으로 딱딱 끊어서 바뀜. 빛을 받지 않아 늘 밝음
     //  한 번에 그리기(InstancedMesh). 외곽선은 없지만, 앞에 선 눈새 선은 불 위에도 그대로 보이게
-    //  선 그리기에 '불(가리기만 함)'로 끼워 넣음 (outline.js FLAME_PART)
+    //  선은 불 없이 먼저 구하고 불이 더 앞인 곳만 선을 덮음 (outline.js FIRE_LAYER)
     const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
     cubeGeo.setAttribute('partId', new THREE.BufferAttribute(new Float32Array(cubeGeo.attributes.position.count).fill(FLAME_PART), 1));
     this.fireMesh = new THREE.InstancedMesh(cubeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), FIRE_CUBES);
     this.fireMesh.frustumCulled = false;
-    enableOutline(this.fireMesh, FLAME_PART);
+    this.fireMesh.layers.enable(FIRE_LAYER); // 선 계산엔 안 넣고, 선을 덮을지 판단할 때만 씀
     this.group.add(this.fireMesh);
     this.cubes = [];
     for (let i = 0; i < FIRE_CUBES; i++) { const c = { rand }; this.resetCube(c, true); this.cubes.push(c); }

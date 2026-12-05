@@ -20,7 +20,8 @@ export const FADE_NEAR = 35, FADE_FAR = 110; // 110: 먼 숲까지 희미하게 
 export const SOFT_PART = 202; // 이 부위 번호는 얇은 회색 선 (눈무더기 등 눈새가 아닌 환경물)
 export const BURIED_PART = 210; // 땅에 박힌 환경물(모닥불 돌): 연한 선, 단 땅에 닿는 아랫부분 바깥에는 선을 안 그림
 const GROUND_BAND = 0.04;      // 이 높이 아래는 '땅에 닿은 부분'
-export const FLAME_PART = 250; // 불 큐브: 자기 선은 없고 뒤의 선을 가리기만 함 (앞에 선 눈새 선은 불 위에도 보임)
+export const FLAME_PART = 250; // (예전 방식, 지금은 안 씀)
+export const FIRE_LAYER = 3;  // 불 큐브: 선 계산에는 안 들어가고, 선을 다 구한 뒤 불이 더 앞인 곳만 선을 가림
 
 // 맵 밖 나무처럼 여러 개를 한 번에 그리는 물체(InstancedMesh)가
 // 카메라와 내 눈새 사이를 가리면 그 부분만 뚫어서 보이게 함 (나무 재질과 외곽선 그리기에 같이 씀)
@@ -87,6 +88,7 @@ const idMaterial = new THREE.ShaderMaterial({
 const edgeMaterial = new THREE.ShaderMaterial({
   uniforms: {
     tId: { value: null },
+    tFire: { value: null },
     texel: { value: new THREE.Vector2() },
     thickness: { value: 2 },
     depthThreshold: { value: 0.06 },
@@ -98,6 +100,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
     void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tId;
+    uniform sampler2D tFire;
     uniform vec2 texel;
     uniform float thickness;
     uniform float depthThreshold;
@@ -119,7 +122,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
       for (int i = 0; i < 4; i++) {
         vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
         vec4 n = texture2D(tId, vUv + o * texel);
-        if (n.a < 0.5 || abs(n.r * 255.0 - ${FLAME_PART}.0) < 0.5) continue; // 빈 곳이나 불 큐브 쪽으로는 선 없음
+        if (n.a < 0.5) continue; // 빈 곳 쪽으로는 선 없음
         if (!a && n.a < 0.9) continue; // 땅에 박힌 부분 바로 바깥(땅 쪽)에는 선 없음 → 선이 땅을 뚫고 보이지 않음
         float dn = depthOf(n);
         bool line = false;
@@ -129,6 +132,10 @@ const edgeMaterial = new THREE.ShaderMaterial({
         nearD = min(nearD, dn);
         if (soft(n) && (!a || soft(c))) softE = 1.0; else hard = 1.0;
       }
+      // 선은 불이 없는 것처럼 먼저 구하고, 그 자리에 선 주인보다 앞에 있는 불이 있으면 불이 선을 덮음
+      //  → 불 뒤 장작 선은 불에 가려지고(불에 테두리가 생기지 않음), 불 앞 눈새 선은 불 위에도 보임
+      vec4 f = texture2D(tFire, vUv);
+      if ((hard > 0.5 || softE > 0.5) && f.a > 0.5 && depthOf(f) < nearD) discard;
       float fade = 1.0 - smoothstep(${FADE_NEAR.toFixed(1)}, ${FADE_FAR.toFixed(1)}, nearD); // 멀수록 옅게 (안개처럼)
       if (hard > 0.5) { gl_FragColor = vec4(color, fade); return; }
       if (softE > 0.5) { gl_FragColor = vec4(softColor, fade); return; }
@@ -148,6 +155,8 @@ export class OutlinePass {
       depthBuffer: true,
     });
     edgeMaterial.uniforms.tId.value = this.target.texture;
+    this.fireTarget = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
+    edgeMaterial.uniforms.tFire.value = this.fireTarget.texture;
     this.quadScene = new THREE.Scene();
     this.quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edgeMaterial));
     this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -158,6 +167,7 @@ export class OutlinePass {
   setSize() {
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.target.setSize(size.x, size.y);
+    this.fireTarget.setSize(size.x, size.y);
     edgeMaterial.uniforms.texel.value.set(1 / size.x, 1 / size.y);
     this.pixelRatio = this.renderer.getPixelRatio();
   }
@@ -180,6 +190,11 @@ export class OutlinePass {
     r.shadowMap.autoUpdate = false;
     r.setRenderTarget(this.target);
     r.setClearColor(0x000000, 0);
+    r.clear();
+    r.render(scene, camera);
+    // 1-2) 불 큐브만 깊이 그리기 (선을 덮을지 판단용)
+    camera.layers.set(FIRE_LAYER);
+    r.setRenderTarget(this.fireTarget);
     r.clear();
     r.render(scene, camera);
     r.setRenderTarget(null);
