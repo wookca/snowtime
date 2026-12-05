@@ -21,7 +21,7 @@ export const SOFT_PART = 202; // 이 부위 번호는 얇은 회색 선 (눈무�
 export const BURIED_PART = 210; // 땅에 박힌 환경물(모닥불 돌): 연한 선, 단 땅에 닿는 아랫부분 바깥에는 선을 안 그림
 export const WOOD_PART = 211;   // 장작: 짙은 갈색 선, 땅에 닿는 아랫부분 바깥에는 선 없음
 const WOOD_LINE = 0x4a2412;      // 장작 선 색 (화면 색 그대로)
-const GROUND_BAND = 0.05;      // 이 높이 아래는 '땅에 닿은 부분'
+const GROUND_BAND = 0.02;      // '땅에 닿은 부분' 최소 높이 (실제로는 화면 1.5픽셀 높이와 비교해 큰 쪽)
 export const FLAME_PART = 250; // (예전 방식, 지금은 안 씀)
 export const FIRE_LAYER = 3;  // 불 큐브: 선 계산에는 안 들어가고, 선을 다 구한 뒤 불이 더 앞인 곳만 선을 가림
 
@@ -77,11 +77,13 @@ const idMaterial = new THREE.ShaderMaterial({
       #ifdef USE_INSTANCING
         if (vPart < ${FLAME_PART}.0 - 0.5 && seeThroughCut(vWorld, cameraPosition)) discard;
       #endif
-      if (vWorld.y < -0.01) discard; // 땅속에 묻힌 부분(모닥불 돌 아랫부분 등)은 선을 만들지 않음
+      if (vWorld.y < 0.0) discard; // 땅(높이 0 평면) 아래는 화면에서도 땅에 가려지므로 선 계산에서도 뺌 — 화면과 같은 기준
       float d = clamp(vDepth / ${DEPTH_RANGE.toFixed(1)}, 0.0, 0.9999);
       float hi = floor(d * 255.0) / 255.0;
       float lo = fract(d * 255.0);
-      bool touch = (abs(vPart - ${BURIED_PART}.0) < 0.5 || abs(vPart - ${WOOD_PART}.0) < 0.5) && vWorld.y < ${GROUND_BAND.toFixed(3)};
+      // 땅에 닿은 부분: 땅에서 '화면 1.5픽셀 높이' 이내 (고정 높이로 하면 멀리서/낮은 시점에서 1픽셀이 그보다 커져 선이 남았음)
+      float band = max(${GROUND_BAND.toFixed(3)}, 1.5 * fwidth(vWorld.y));
+      bool touch = (abs(vPart - ${BURIED_PART}.0) < 0.5 || abs(vPart - ${WOOD_PART}.0) < 0.5) && vWorld.y < band;
       gl_FragColor = vec4(vPart / 255.0, hi, lo, touch ? 0.75 : 1.0); // 알파 0.75 = 땅에 닿은 부분 표시
     }`,
   toneMapped: false,

@@ -157,11 +157,15 @@ export class Campfire {
     this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Color();
 
     // 눈 녹은 땅: 겨울의 차가운 회색빛 언 땅 + 가장자리는 녹다 만 회색 눈 (둘 다 울퉁불퉁한 모양, 선 없음)
-    const flat = (color, offset) => new THREE.MeshStandardMaterial({ color, roughness: 1, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
-    const slush = new THREE.Mesh(blobGeometry(MELT_R, 0.16, 77), flat(0xd5dde6, -1));
-    const dirt = new THREE.Mesh(blobGeometry(DIRT_R, 0.28, 31), flat(0xd6c6ae, -2));
+    //  겹침 보정(polygonOffset)은 쓰지 않음: 그 보정은 카메라 각도에 따라 흙을 당기는 양이 달라져서
+    //  낮은 시점에선 흙이 돌·장작 아랫부분을 땅보다 높이 덮고(→ 선 계산과 어긋나 선이 땅을 뚫고 보임),
+    //  위에서 보면 자갈이 드러나는 식으로 시점마다 바닥이 달라 보였음. 대신 실제 높이로 층을 나눔:
+    //  눈 바닥 0 < 그림자판 0.003 < 녹다 만 눈 0.004 < 흙 0.005 < 발자국 0.006 (월드 높이)
+    const flat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+    const slush = new THREE.Mesh(blobGeometry(MELT_R, 0.16, 77), flat(0xd5dde6));
+    const dirt = new THREE.Mesh(blobGeometry(DIRT_R, 0.28, 31), flat(0xd6c6ae));
     this.dirtRadii = dirt.geometry.userData.radii;
-    for (const [m, y] of [[slush, 0.001], [dirt, 0.002]]) {
+    for (const [m, y] of [[slush, 0.004], [dirt, 0.005]]) {
       m.scale.setScalar(1 / SIZE);   // 모양은 실제 크기(m)로 만들었으니 모닥불 배율을 되돌림
       m.position.y = y / SIZE;
       m.receiveShadow = true;
