@@ -1070,17 +1070,16 @@ function cancelPoke() {
 }
 
 // ─────────────────────────────────────────────
-// 눈사람과 대화: 눈사람을 짧게 누르면(또는 가까이서 '말 걸기' 말풍선) 앞까지 걸어가서 말을 걺
+// 눈사람과 대화: 눈사람을 짧게 누르면 발밑에 파란 동그라미가 뜨고, 앞까지 걸어가서 말을 걺
 // 대화 중엔 카메라가 둘을 옆에서 담고(투샷), 화면 아래 대사창에 한 글자씩. 누르면 다음 / 닫기
 // ─────────────────────────────────────────────
 const TALK_LINES = ['……'];                 // 눈사람 대사 (의미심장한 말줄임표)
 const TALK_DOT_T = 0.28;                   // 점 하나 찍히는 간격 (초)
 const TALK_R = SNOWMAN_BLOCK_R + 0.75;     // 말 거는 자리: 눈사람에서 이 거리
 const TALK_NEAR = TALK_R + 1.0;            // 이보다 가까우면 걸어가지 않고 바로 대화
-const TALK_HINT_R = 4.5;                   // 이 안에 들어오면 '말 걸기' 말풍선
-const TALK_CAM_DIST = 5.6, TALK_CAM_H = 2.1, TALK_LOOK_H = 1.05; // 투샷 카메라 거리·높이, 바라보는 높이
+const TALK_CAM_DIST = 9.5, TALK_CAM_H = 3.4, TALK_LOOK_H = 1.0;  // 투샷 카메라 거리·높이, 바라보는 높이 (너무 확대돼 보여서 9.5로)
 const TALK_CAM_TURN = 0.38;                // 정옆에서 눈새 뒤쪽으로 돌리는 각도 (라디안)
-const talkEl = $('talk'), talkText = $('talkText'), talkHint = $('talkHint');
+const talkEl = $('talk'), talkText = $('talkText');
 state.talk = null;
 state.talkPick = false;
 let camEaseUntil = 0;
@@ -1088,15 +1087,15 @@ const snowmanDist = () => Math.hypot(player.position.x - SNOWMAN_POS.x, player.p
 function goTalk() {
   if (!snowman.active || state.talk || !state.playing) return;
   state.pilePick = null;
+  marker.material.color.set(0x3a8ee6);       // 눈무더기를 고를 때처럼 발밑에 파란 동그라미: '골랐다'는 표시
+  marker.position.set(SNOWMAN_POS.x, 0.02, SNOWMAN_POS.z);
+  marker.material.opacity = 1;
+  marker.scale.setScalar(2.6);               // 눈사람 몸통(반지름 0.66) 바깥에 보이게
   if (snowmanDist() <= TALK_NEAR) { state.target = null; startTalk(); return; }
   const ax = player.position.x - SNOWMAN_POS.x, az = player.position.z - SNOWMAN_POS.z, d = Math.hypot(ax, az) || 1;
   state.target = new THREE.Vector3(SNOWMAN_POS.x + ax / d * TALK_R, 0, SNOWMAN_POS.z + az / d * TALK_R);
   clampToWorld(state.target);
   state.talkPick = true;
-  marker.material.color.set(0xf26b1d);
-  marker.position.set(state.target.x, 0.02, state.target.z);
-  marker.material.opacity = 1;
-  marker.scale.setScalar(1.4);
 }
 function startTalk() {
   if (!snowman.active || state.talk) return;
@@ -1112,7 +1111,6 @@ function startTalk() {
   talkText.textContent = '';
   talkEl.classList.remove('hidden', 'done');
   document.body.classList.add('talking');
-  talkHint.classList.add('hidden');
   count('snowman_talks');
 }
 function talkDots(line) { return line.replace(/…/g, '...').length; } // 말줄임표는 점 3개씩 찍힘
@@ -1140,18 +1138,7 @@ function endTalk() {
   camEaseUntil = performance.now() + 1200;
 }
 talkEl.addEventListener('pointerdown', (e) => { e.preventDefault(); advanceTalk(); });
-talkHint.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); goTalk(); });
-const talkHintPos = new THREE.Vector3();
 function updateTalk(dt) {
-  // 가까이 가면 눈사람 머리 위에 '말 걸기'
-  const near = state.playing && snowman.active && !state.talk && !state.down && snowmanDist() < TALK_HINT_R;
-  if (near) {
-    talkHintPos.set(SNOWMAN_POS.x, 2.45, SNOWMAN_POS.z).project(camera);
-    const vis = talkHintPos.z < 1 && Math.abs(talkHintPos.x) < 1 && Math.abs(talkHintPos.y) < 1;
-    talkHint.classList.toggle('hidden', !vis);
-    if (vis) talkHint.style.transform = `translate(${Math.round((talkHintPos.x * 0.5 + 0.5) * window.innerWidth)}px, ${Math.round((-talkHintPos.y * 0.5 + 0.5) * window.innerHeight)}px)`;
-  } else talkHint.classList.add('hidden');
-
   const tk = state.talk;
   if (!tk) return;
   if (!state.playing || !snowman.active) { endTalk(); return; }

@@ -597,9 +597,7 @@ button, input, .select-panel, .hud, .chat, .guide, .channel-box, .log-panel { to
 /* 이미 확대돼 버렸을 때는 두 손가락으로 다시 줄일 수 있게 (index.html 의 확대 감지) */
 html.zoomed, html.zoomed body, html.zoomed body * { touch-action: pinch-zoom !important; }
 
-/* 눈사람과 대화: 화면 아래 대사창 + 가까이 가면 머리 위 '말 걸기' 말풍선 */
-.talk-hint { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 9; }
-.talk-hint .bubble { pointer-events: auto; cursor: pointer; border: 0; font-family: "Galmuri11", "Galmuri14", sans-serif; font-size: var(--f-small); white-space: nowrap; }
+/* 눈사람과 대화: 화면 아래 대사창 */
 .talk {
   position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
   width: min(560px, calc(100vw - 24px)); z-index: 22; cursor: pointer;
