@@ -14,7 +14,7 @@ const DIRT_R = 2.45;              // 눈이 녹아 땅이 드러난 곳 반지�
 const SLUSH_W = 1.2;              // 그 바깥 녹다 만 회색 눈 띠 폭 (2026-11-20 3배로 넓힘)
 export const MELT_R = DIRT_R + SLUSH_W; // 이 안(땅 + 녹다 만 눈)에서는 손에 든 눈덩이가 녹고, 눈을 모을 수 없음
 const BALL_BLOCK_R = 0.95 * SIZE, BALL_BLOCK_H = 1.3 * SIZE; // 눈덩이가 부서지는 불 크기
-const FIRE_CUBES = 48;            // 불 큐브 개수 (한 번에 그림)
+const FIRE_CUBES = 60;            // 불 큐브 개수 (한 번에 그림)
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -110,15 +110,16 @@ export class Campfire {
     const logMat = new THREE.MeshStandardMaterial({ color: 0x4a2412, emissive: 0xb84a19, emissiveIntensity: 0.8, roughness: 1, flatShading: true });
     const endMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, emissive: 0xc98a50, emissiveIntensity: 0.8, roughness: 1, flatShading: true }); // 나이테 면: 밝은 나무색 (흰색 아님)
     const LOGS = 5;
-    const BOT_R = 0.55, TOP_R = 0.15, TOP_H = 0.86;   // 아래끝 반지름, 위끝 반지름, 위끝 높이
+    const W = 0.75;                                   // 장작 전체 크기 (불이 장작 밖으로 크게 넘실대게 작게)
+    const BOT_R = 0.55 * W, TOP_R = 0.15 * W, TOP_H = 0.86 * W;   // 아래끝 반지름, 위끝 반지름, 위끝 높이
     const len = Math.hypot(BOT_R - TOP_R, TOP_H);
     const lean = Math.atan2(BOT_R - TOP_R, TOP_H);
-    const logGeo = new THREE.CylinderGeometry(0.075, 0.095, len, 6);
+    const logGeo = new THREE.CylinderGeometry(0.075 * W, 0.095 * W, len, 6);
     for (let i = 0; i < LOGS; i++) {
       const a = (i / LOGS) * Math.PI * 2 + 0.3;
       const log = new THREE.Mesh(logGeo, [logMat, endMat, endMat]);
       const mr = (BOT_R + TOP_R) / 2;
-      log.position.set(Math.cos(a) * mr, TOP_H / 2 + 0.02, Math.sin(a) * mr);
+      log.position.set(Math.cos(a) * mr, TOP_H / 2 + 0.015, Math.sin(a) * mr);
       log.rotation.order = 'YXZ';
       log.rotation.y = -a + Math.PI / 2;
       log.rotation.x = -lean;
@@ -126,12 +127,12 @@ export class Campfire {
       enableOutline(log, WOOD_PART);
       this.group.add(log);
     }
-    const lyingGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.46, 6);
+    const lyingGeo = new THREE.CylinderGeometry(0.075 * W, 0.075 * W, 0.46 * W, 6);
     lyingGeo.rotateZ(Math.PI / 2); // 길이 방향을 x축으로 눕힘
     for (let i = 0; i < LOGS; i++) {
       const a = ((i + 0.5) / LOGS) * Math.PI * 2 + 0.3; // 세운 장작 사이
       const log = new THREE.Mesh(lyingGeo, [logMat, endMat, endMat]);
-      log.position.set(Math.cos(a) * 0.4, 0.07, Math.sin(a) * 0.4);
+      log.position.set(Math.cos(a) * 0.4 * W, 0.07 * W, Math.sin(a) * 0.4 * W);
       log.rotation.y = -a;
       log.castShadow = true;
       enableOutline(log, WOOD_PART);
@@ -194,13 +195,13 @@ export class Campfire {
   resetCube(c, first) {
     const r = c.rand;
     const big = r() < 0.35;                         // 일부는 크게 → 아래쪽이 넓은 불 모양
-    c.life = big ? 0.7 + r() * 0.35 : 0.9 + r() * 0.8;
+    c.life = big ? 0.8 + r() * 0.4 : 1.0 + r() * 0.9;
     c.t = first ? r() * c.life : 0;
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (big ? 0.18 : 0.26);
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (big ? 0.22 : 0.34);
     c.x = Math.cos(a) * d; c.z = Math.sin(a) * d;
-    c.vy = big ? 0.55 + r() * 0.3 : 0.9 + r() * 0.7;  // 위로 떠오르는 빠르기
+    c.vy = big ? 0.7 + r() * 0.35 : 1.0 + r() * 0.8;  // 위로 떠오르는 빠르기
     c.vx = (r() - 0.5) * 0.18; c.vz = (r() - 0.5) * 0.18;
-    c.size = big ? 0.34 + r() * 0.1 : 0.17 + r() * 0.08; // 처음부터 큼직하게 → 귀여운 느낌
+    c.size = big ? 0.46 + r() * 0.12 : 0.24 + r() * 0.1; // 처음부터 큼직하게 → 귀여운 느낌
     c.ph = r() * 10; c.spin = (r() - 0.5) * 5;
     c.rx = r() * 3; c.ry = r() * 3;
   }
@@ -221,7 +222,7 @@ export class Campfire {
       if (c.t >= c.life) this.resetCube(c, false);
       const k = c.t / c.life;                         // 0 생김 ~ 1 사라짐
       const sway = Math.sin(t * 3.1 + c.ph) * 0.05 * k;
-      p.set(c.x + c.vx * c.t + sway, 0.22 + c.vy * c.t, c.z + c.vz * c.t);
+      p.set(c.x + c.vx * c.t + sway, 0.2 + c.vy * c.t, c.z + c.vz * c.t);
       const s0 = c.size * (k < 0.05 ? 0.6 + k / 0.05 * 0.4 : 1 - (k - 0.05) / 0.95 * 0.92); // 툭 큰 채로 생겨서 점점 작아짐
       sc.setScalar(Math.max(0.001, s0));
       e.set(c.rx + c.spin * c.t, c.ry + c.spin * 0.7 * c.t, 0);
