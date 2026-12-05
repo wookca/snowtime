@@ -137,7 +137,7 @@ outer.rotation.x = -Math.PI / 2;
 outer.position.y = -0.01;
 outer.renderOrder = -20; // 하늘·달·산맥(-30~-26) 다음 → 도트로 구멍 뚫리며 사라지는 곳에 산맥이 비침
 // 나무 고리 너머 눈밭은 도트 무늬로 사라짐 → 뒤로 먼 산맥과 하늘 (js/night.js)
-const SKY_FADE = [24, 40]; // 맵 경계에서 이만큼 바깥부터 ~ 여기까지
+const SKY_FADE = [34, 56]; // 먼 숲(나무 2번째 줄)이 서 있을 만큼 눈밭을 더 멀리까지 (예전 [24, 40]) // 맵 경계에서 이만큼 바깥부터 ~ 여기까지
 const setOuterFade = fadeOuter(outer.material, WORLD_RADIUS + SKY_FADE[0], WORLD_RADIUS + SKY_FADE[1]);
 addSnowSurface(outer.material); // 맵 밖 눈밭도 같은 표면 (사라지는 효과 다음에 이어서)
 scene.add(outer);

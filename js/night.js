@@ -169,7 +169,7 @@ function makeRange(o) {
     f = f / (0.6 + 0.4 * f); // 꼭대기를 평평하게 자르지 않고 부드럽게 눌러서 뾰족함 유지
     f *= Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.15)), 0.6); // 앞·뒤 가장자리는 낮게
     const da = Math.abs(Math.atan2(Math.sin(az - NIGHT.moonAz), Math.cos(az - NIGHT.moonAz)));
-    f *= 1 - o.moonDip * Math.exp(-(da / D(8)) * (da / D(8))); // 달 바로 아래는 낮게
+    f *= 1 - o.moonDip * Math.exp(-(da / D(8)) * (da / D(8))); // 달 바로 아래를 낮추는 정도 (지금은 0: 달 밑에도 산이 있어야 거리감이 남)
     return o.base + (o.top - o.base) * f;
   };
   const grid = [];
@@ -237,13 +237,13 @@ export function createNightSky(scene) {
   // 산맥 색은 하늘색에 40% 섞어 둠 (불투명도 60%처럼 하늘에 묻혀 시선을 덜 끌게, 2026-12-05)
   // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
   const back = makeRange({
-    seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
+    seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0,
     rock: [0x245d97, 0x28649f, 0x2e6caa], snow: [0x3474b4, 0x3d7cbc, 0x4786c3], haze: NIGHT.sky,
     snowY: -1, snowW: 6, hazeFrom: D(4.5), hazeTo: D(1.2),
   });
   // 앞 산맥: 낮고 조금 더 진함
   const front = makeRange({
-    seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0.35,
+    seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0,
     rock: [0x1f578e, 0x235c96, 0x26639e], snow: [0x2f6eae, 0x377aba, 0x417fbe], haze: NIGHT.sky,
     snowY: -6, snowW: 5, hazeFrom: D(2.8), hazeTo: D(0.3),
   });

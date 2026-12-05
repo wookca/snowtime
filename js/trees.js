@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seeThrough, SEE_THROUGH_GLSL } from './outline.js';
 
 // ─────────────────────────────────────────────
@@ -79,8 +80,43 @@ export async function addTrees(scene, loader, unitScale, worldRadius = 30) {
       group.add(inst);
     }
   });
+  // 먼 숲: 진짜 나무 대신 각진 원뿔 3단(삼각형 36개)짜리 간단한 나무를 한 번에 그림 → 안개에 묻힌 실루엣만 보이면 충분
+  let treeH = 1;
+  { const box = new THREE.Box3(); for (const src of kinds[0]) { src.geometry.computeBoundingBox(); box.union(src.geometry.boundingBox); } treeH = box.max.y - box.min.y; }
+  group.add(farForest(worldRadius, unitScale * treeH, rand));
   scene.add(group);
   return group;
+}
+
+// 먼 숲 (맵 경계 + FAR_IN ~ + FAR_OUT): 원뿔 3단 나무, 하나의 InstancedMesh (그리기 호출 1번)
+const FAR_IN = 30, FAR_OUT = 52;   // 이 사이 (앞줄 숲 바로 뒤 ~ 눈밭이 사라지는 곳)
+const FAR_COUNT = 190;             // 반지름 30 맵 기준. 큰 맵은 넓이만큼 더
+function farForest(worldRadius, unitH, rand) {
+  const tiers = [[0.42, 0.55, 0.0], [0.33, 0.45, 0.3], [0.22, 0.38, 0.58]].map(([r, h, y]) => {
+    const g = new THREE.ConeGeometry(r, h, 6, 1, false); // 6각 원뿔 → 픽셀로 보면 각진 침엽수
+    g.translate(0, y + h / 2, 0);
+    return g.toNonIndexed();
+  });
+  const geo = mergeGeometries(tiers);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 1, flatShading: true, emissive: 0x7fb4ff, emissiveIntensity: 0.18 });
+  const area = (r) => (r + FAR_OUT) ** 2 - (r + FAR_IN) ** 2;
+  const count = Math.round(FAR_COUNT * area(worldRadius) / area(30));
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+  for (let i = 0; i < count; i++) {
+    const r = worldRadius + FAR_IN + rand() * (FAR_OUT - FAR_IN);
+    const a = rand() * Math.PI * 2;
+    pos.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    q.setFromAxisAngle(up, rand() * Math.PI * 2);
+    const s = unitH * (2.4 + rand() * 1.9);          // 앞줄 나무와 비슷한 키
+    scl.set(s, s * (0.9 + rand() * 0.3), s);
+    inst.setMatrixAt(i, m.compose(pos, q, scl));
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingSphere();
+  inst.castShadow = false; inst.receiveShadow = false;
+  return inst;
 }
 
 // 매 프레임: 뚫어 보일 기준(내 눈새 또는 카메라가 보는 곳)
