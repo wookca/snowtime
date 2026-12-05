@@ -774,7 +774,9 @@ function openSelect() {
   if (!player.visible) spawnGlow.visible = true;
   showPreview();
   $('select').classList.remove('hidden');
-  $('hud').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  $('hud').classList.add('selecting'); // 꾸미는 동안에도 옷걸이 버튼은 같은 자리에 (누르면 '이대로 시작')
+  $('changeBtn').classList.add('on');   // 눌린 상태로 보여서 '지금 꾸미는 중'이 드러나게
   $('chat').classList.add('hidden');
   chat.blur();
   $('guide').classList.add('hidden');
@@ -817,7 +819,8 @@ async function startGame() {
     connectOnline(ch);
   }
   $('select').classList.add('hidden');
-  $('hud').classList.remove('hidden');
+  $('hud').classList.remove('hidden', 'selecting');
+  $('changeBtn').classList.remove('on');
   $('chat').classList.remove('hidden');
   state.playing = true;
   setPlaying(true);
@@ -917,7 +920,11 @@ volumeControl($('soundBtn'), { name: 'sound', label: '효과음', isOn: isSoundO
 if (!BGM_ENABLED) $('bgmBtn').style.display = 'none'; // 배경음악 잠시 끔 (js/config.js)
 volumeControl($('bgmBtn'), { name: 'bgm', label: '배경음악', isOn: isBgmOn, setOn: setBgmOn, getVol: getBgmVol, setVol: setBgmVol });
 $('guideClose').addEventListener('click', () => setGuide(false));
-$('changeBtn').addEventListener('click', openSelect);
+// 옷걸이: 놀 때는 꾸미기 열기, 꾸미는 중에는 '이대로 시작'과 같음
+$('changeBtn').addEventListener('click', () => {
+  if ($('hud').classList.contains('selecting')) { if (!$('startBtn').disabled) startGame(); }
+  else openSelect();
+});
 
 // ─────────────────────────────────────────────
 // 입력 (마우스 / 터치)

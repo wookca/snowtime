@@ -94,7 +94,7 @@ SNOW_ON = dict(K='#2a2640', H='#b5dcf6', C='#94cbee', E='#5f9fd8', D='#4a88c4') 
 
 
 # ─────────────────────────────────────────────
-# 상단 아이콘 버튼: 레퍼런스(IMG_4369) 버튼을 도트 단위로 그대로 옮김 (24×24칸 + 바깥 흰 줄 + 그림자)
+# 상단 아이콘 버튼: 레퍼런스(IMG_4369) 버튼을 도트 단위로 그대로 옮김 (24×24칸 + 바깥 흰 줄 + 그림자, 그림 27×28칸)
 #   모서리: 위·아래 각 줄의 안쪽 들여쓰기 4,2,1,1,0 칸
 #   윗면 하늘색, 위쪽 안쪽 흰 줄 + 왼쪽 위 반짝 점, 아래 4줄은 진한 하늘색 띠(양 끝이 둥글게 올라감)
 # ─────────────────────────────────────────────
@@ -113,23 +113,24 @@ def ref_button(pal, shadow=True):
         if y == 19: return 'D' if x <= 3 or x >= 20 else 'E'
         if y >= 20: return 'D'
         return 'C'
-    W_, H_ = N + 3, N + 3                       # 바깥 흰 줄 1칸 + 그림자 (오른쪽 1, 아래 2)
+    W_, H_ = N + 3, N + 4                       # 바깥 흰 줄 1칸(사방) + 그림자 (오른쪽 1, 아래 2)
     grid = [['.'] * W_ for _ in range(H_)]
     O = 1                                       # 버튼 시작 위치 (바깥 흰 줄 자리)
-    if shadow:
-        for y in range(N):
-            for x in range(N):
-                if inside(x, y): grid[y + O + 2][x + O + 1] = 'S'
+    # 버튼 + 바깥 흰 줄 모양 (흰 줄은 사방 빙 둘러 끊김 없이)
+    shape = {}
     for y in range(-1, N + 1):
         for x in range(-1, N + 1):
-            if inside(x, y): continue
-            if any(inside(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
-                if grid[y + O][x + O] == '.': grid[y + O][x + O] = 'W'
-    for y in range(N):
-        for x in range(N):
-            if not inside(x, y): continue
-            edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            grid[y + O][x + O] = 'K' if edge else body(x, y)
+            if inside(x, y):
+                edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                shape[(x, y)] = 'K' if edge else body(x, y)
+            elif any(inside(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                shape[(x, y)] = 'W'
+    # 그림자: 흰 줄까지 포함한 모양을 오른쪽 1·아래 2칸 밀어서 먼저 깔고, 그 위에 버튼을 그림
+    if shadow:
+        for (x, y) in shape:
+            grid[y + O + 2][x + O + 1] = 'S'
+    for (x, y), c in shape.items():
+        grid[y + O][x + O] = c
     return png([''.join(r) for r in grid], pal)
 
 REF = dict(K='#2a2640', W='#ffffff', H='#eaf6ff', C='#b9e1f9', E='#86bdeb', D='#6496d6', S=('#2a2640', 0.16))
@@ -331,8 +332,12 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 {b} .chip.selected {{ box-shadow: inset 0 0 0 var(--fu) {K}, inset 0 0 0 calc(var(--fu) * 2) #fff; }}
 {b} .palette {{ gap: 7px; }}
 {b} .name-row {{ gap: 8px; }}
-{b} .name-row input {{ {FR["input"]} margin: 0; padding: 2px 6px; outline: none; }}
-{b} .name-row input:focus {{ {FR["inputOn"]} }}
+{b} .name-box {{ {FR["input"]} flex: 1; min-width: 0; display: flex; align-items: center; margin: 0; }}
+{b} .name-box:focus-within {{ {FR["inputOn"]} }}
+{b} .name-box input {{ border: 0; box-shadow: none; background: transparent; margin: 0; padding: 2px 6px; outline: none; flex: 1; min-width: 0; }}
+{b} .name-box input:focus {{ border: 0; box-shadow: none; background: transparent; }}
+{b} .name-dice {{ border: 0; background: none; box-shadow: none; padding: 0 4px; margin: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto; }}
+{b} .name-dice:active {{ transform: translateY(var(--fp)); }}
 {b} .dice-btn {{ {FR["btn"]} margin: 0; width: 48px; height: auto; align-self: stretch; padding: 0; }}
 {b} .dice-btn:active {{ {FR["btnDn"]} transform: none; }}
 {b} .start-btn {{ {FR["start"]} margin: 4px 0 0; width: 100%; padding: 3px; color: #fff; text-shadow: var(--fp) var(--fp) 0 {ORG_LO}; transform: none; }}
@@ -350,8 +355,8 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 
 /* 게임 중 위쪽 버튼 */
 {b} .hud-btn {{ {FR["hud"]} }}
-{b} .hud-btn.hud-icon {{ border: 0; box-shadow: none; image-rendering: pixelated; width: calc(var(--u) * 27); height: calc(var(--u) * 27);
-  background: {HUD_IMG} 0 0 / 100% 100% no-repeat; padding: 0 var(--u) calc(var(--u) * 6) 0; align-items: center; justify-content: center; }}
+{b} .hud-btn.hud-icon {{ border: 0; box-shadow: none; image-rendering: pixelated; width: calc(var(--u) * 27); height: calc(var(--u) * 28);
+  background: {HUD_IMG} 0 0 / 100% 100% no-repeat; padding: 0 var(--u) calc(var(--u) * 7) 0; align-items: center; justify-content: center; }}
 {b} .hud-btn.hud-icon:active {{ background-image: {HUD_IMG_DN}; transform: translate(var(--u), calc(var(--u) * 2)); }}
 {b} .hud-btn.hud-icon.on {{ background-image: {HUD_IMG_ON}; }}
 {b} .hud-icon.on .pxi-svg .k {{ fill: {K}; }} {b} .hud-icon.on .pxi-svg .w {{ fill: #fff; }}
@@ -376,10 +381,10 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
   image-rendering: pixelated; background: none; box-shadow: none; margin: 0; height: calc(var(--u) * 26); padding: 0 2px; }}
 {b} .chat-input:focus {{ border-image-source: {CHAT_IN_ON}; box-shadow: none; }}
 {b} .chat-form {{ align-items: flex-start; }}
-{b} .chat-send {{ border: 0; box-shadow: none; image-rendering: pixelated; margin: 0; flex: 0 0 auto; width: calc(var(--u) * 27); height: calc(var(--u) * 27);
-  background: {HUD_IMG} 0 0 / 100% 100% no-repeat; padding: 0 var(--u) calc(var(--u) * 6) 0; display: flex; align-items: center; justify-content: center; }}
+{b} .chat-send {{ border: 0; box-shadow: none; image-rendering: pixelated; margin: 0; flex: 0 0 auto; width: calc(var(--u) * 27); height: calc(var(--u) * 28);
+  background: {HUD_IMG} 0 0 / 100% 100% no-repeat; padding: 0 var(--u) calc(var(--u) * 7) 0; display: flex; align-items: center; justify-content: center; }}
 {b} .chat-send:active {{ background-image: {HUD_IMG_DN}; transform: translate(var(--u), calc(var(--u) * 2)); }}
-{b} .chat.open .chat-send {{ background-image: {HUD_IMG}; }}
+{b} .chat.open .chat-send {{ background: {HUD_IMG} 0 0 / 100% 100% no-repeat; }} /* 크기·반복까지 다시 지정: style.css 의 background 한 줄이 크기를 지워 버튼이 4개로 겹쳐 보이던 문제 */
 {b} .chat.open .chat-send .pxi-svg .k {{ fill: {K}; }}
 
 /* 이름표 · 말풍선 */
