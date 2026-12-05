@@ -234,16 +234,17 @@ export function createNightSky(scene) {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const group = new THREE.Group();
   const stars = makeStars(rnd), moon = makeMoon(); // 하늘 바탕은 한 가지 색 (scene.background = NIGHT.sky)
+  // 산맥 색은 하늘색에 40% 섞어 둠 (불투명도 60%처럼 하늘에 묻혀 시선을 덜 끌게, 2026-12-05)
   // 뒤 산맥: 크고 높음, 가장 멀어서 하늘색에 가장 가까움
   const back = makeRange({
     seed: 11, cols: 220, rows: 16, near: 160, far: 190, base: -14, top: 13, cells: 14, depthCells: 1.4, lo: 0.12, hi: 0.72, sharp: 1.3, moonDip: 0.5,
-    rock: [0x306a9e, 0x3776ac, 0x4183be], snow: [0x4a90ce, 0x599edc, 0x6baee7], haze: NIGHT.sky,
+    rock: [0x245d97, 0x28649f, 0x2e6caa], snow: [0x3474b4, 0x3d7cbc, 0x4786c3], haze: NIGHT.sky,
     snowY: -1, snowW: 6, hazeFrom: D(4.5), hazeTo: D(1.2),
   });
   // 앞 산맥: 낮고 조금 더 진함
   const front = makeRange({
     seed: 37, cols: 260, rows: 14, near: 128, far: 156, base: -14, top: 5, cells: 22, depthCells: 1.2, lo: 0.12, hi: 0.75, sharp: 1.3, moonDip: 0.35,
-    rock: [0x276090, 0x2e689c, 0x3474aa], snow: [0x4287c4, 0x509ad8, 0x60a3e0], haze: NIGHT.sky,
+    rock: [0x1f578e, 0x235c96, 0x26639e], snow: [0x2f6eae, 0x377aba, 0x417fbe], haze: NIGHT.sky,
     snowY: -6, snowW: 5, hazeFrom: D(2.8), hazeTo: D(0.3),
   });
   // 산 아래 받침: 수평선 아래 전부를 산맥 맨 아래 색으로 채움 → 원판 같은 바깥 눈밭 아래로 구멍이 안 보임
