@@ -961,6 +961,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (!state.playing) return;
+  if (state.talk) { if (e.button !== 1) advanceTalk(); return; } // 대화 중: 누르면 다음 / 닫기
   if (e.button !== 1 && getUpIfDown()) return; // 누워 있으면 클릭/터치로 일어나기 (가운데 버튼 카메라는 그대로)
   const touch = e.pointerType === 'touch';
   let kind;
@@ -976,7 +977,7 @@ canvas.addEventListener('pointermove', (e) => {
   // 마우스를 눈무더기 위에 올리면 손가락 커서 (누를 수 있다는 표시)
   if (e.pointerType === 'mouse' && state.playing && !pointers.size) {
     ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-    canvas.style.cursor = (isOnMe(e.clientX, e.clientY) || snowPiles.pick(ndc, camera)) ? 'pointer' : '';
+    canvas.style.cursor = (isOnMe(e.clientX, e.clientY) || snowPiles.pick(ndc, camera) || (!state.talk && snowman.pick(ndc, camera))) ? 'pointer' : '';
   }
   const prev = pointers.get(e.pointerId);
   if (!prev) return;
@@ -1068,6 +1069,109 @@ function cancelPoke() {
   net?.send({ t: 'poke', p: 0, s: 1 });
 }
 
+// ─────────────────────────────────────────────
+// 눈사람과 대화: 눈사람을 짧게 누르면(또는 가까이서 '말 걸기' 말풍선) 앞까지 걸어가서 말을 걺
+// 대화 중엔 카메라가 둘을 옆에서 담고(투샷), 화면 아래 대사창에 한 글자씩. 누르면 다음 / 닫기
+// ─────────────────────────────────────────────
+const TALK_LINES = ['……'];                 // 눈사람 대사 (의미심장한 말줄임표)
+const TALK_DOT_T = 0.28;                   // 점 하나 찍히는 간격 (초)
+const TALK_R = SNOWMAN_BLOCK_R + 0.75;     // 말 거는 자리: 눈사람에서 이 거리
+const TALK_NEAR = TALK_R + 1.0;            // 이보다 가까우면 걸어가지 않고 바로 대화
+const TALK_HINT_R = 4.5;                   // 이 안에 들어오면 '말 걸기' 말풍선
+const TALK_CAM_DIST = 5.6, TALK_CAM_H = 2.1, TALK_LOOK_H = 1.05; // 투샷 카메라 거리·높이, 바라보는 높이
+const TALK_CAM_TURN = 0.38;                // 정옆에서 눈새 뒤쪽으로 돌리는 각도 (라디안)
+const talkEl = $('talk'), talkText = $('talkText'), talkHint = $('talkHint');
+state.talk = null;
+state.talkPick = false;
+let camEaseUntil = 0;
+const snowmanDist = () => Math.hypot(player.position.x - SNOWMAN_POS.x, player.position.z - SNOWMAN_POS.z);
+function goTalk() {
+  if (!snowman.active || state.talk || !state.playing) return;
+  state.pilePick = null;
+  if (snowmanDist() <= TALK_NEAR) { state.target = null; startTalk(); return; }
+  const ax = player.position.x - SNOWMAN_POS.x, az = player.position.z - SNOWMAN_POS.z, d = Math.hypot(ax, az) || 1;
+  state.target = new THREE.Vector3(SNOWMAN_POS.x + ax / d * TALK_R, 0, SNOWMAN_POS.z + az / d * TALK_R);
+  clampToWorld(state.target);
+  state.talkPick = true;
+  marker.material.color.set(0xf26b1d);
+  marker.position.set(state.target.x, 0.02, state.target.z);
+  marker.material.opacity = 1;
+  marker.scale.setScalar(1.4);
+}
+function startTalk() {
+  if (!snowman.active || state.talk) return;
+  endAction(true);
+  if (press?.kind === 'poke') cancelPoke();
+  press = null;
+  state.keys.clear(); state.target = null; state.talkPick = false;
+  // 카메라는 지금 있는 쪽 옆으로 (반대편으로 휙 돌지 않게)
+  const dx = SNOWMAN_POS.x - player.position.x, dz = SNOWMAN_POS.z - player.position.z;
+  const cx = camera.position.x - player.position.x, cz = camera.position.z - player.position.z;
+  const side = (dz * cx - dx * cz) >= 0 ? 1 : -1;
+  state.talk = { line: 0, t: 0, shown: -1, side };
+  talkText.textContent = '';
+  talkEl.classList.remove('hidden', 'done');
+  document.body.classList.add('talking');
+  talkHint.classList.add('hidden');
+  count('snowman_talks');
+}
+function talkDots(line) { return line.replace(/…/g, '...').length; } // 말줄임표는 점 3개씩 찍힘
+function talkRender(line, n) { // 점 n개까지: 3개가 모이면 '…' 한 글자로
+  let out = '', left = n;
+  for (const ch of line) {
+    if (ch === '…') { if (left >= 3) { out += '…'; left -= 3; } else { out += '.'.repeat(left); left = 0; break; } }
+    else { if (left <= 0) break; out += ch; left -= 1; }
+  }
+  return out;
+}
+function advanceTalk() {
+  const tk = state.talk;
+  if (!tk) return;
+  const line = TALK_LINES[tk.line];
+  if (tk.shown < talkDots(line)) { tk.t = 1e3; return; }        // 아직 찍는 중이면 한 번에 다 보여 주기
+  if (tk.line + 1 < TALK_LINES.length) { tk.line++; tk.t = 0; tk.shown = -1; talkEl.classList.remove('done'); return; }
+  endTalk();
+}
+function endTalk() {
+  if (!state.talk) return;
+  state.talk = null;
+  talkEl.classList.add('hidden');
+  document.body.classList.remove('talking');
+  camEaseUntil = performance.now() + 1200;
+}
+talkEl.addEventListener('pointerdown', (e) => { e.preventDefault(); advanceTalk(); });
+talkHint.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); goTalk(); });
+const talkHintPos = new THREE.Vector3();
+function updateTalk(dt) {
+  // 가까이 가면 눈사람 머리 위에 '말 걸기'
+  const near = state.playing && snowman.active && !state.talk && !state.down && snowmanDist() < TALK_HINT_R;
+  if (near) {
+    talkHintPos.set(SNOWMAN_POS.x, 2.45, SNOWMAN_POS.z).project(camera);
+    const vis = talkHintPos.z < 1 && Math.abs(talkHintPos.x) < 1 && Math.abs(talkHintPos.y) < 1;
+    talkHint.classList.toggle('hidden', !vis);
+    if (vis) talkHint.style.transform = `translate(${Math.round((talkHintPos.x * 0.5 + 0.5) * window.innerWidth)}px, ${Math.round((-talkHintPos.y * 0.5 + 0.5) * window.innerHeight)}px)`;
+  } else talkHint.classList.add('hidden');
+
+  const tk = state.talk;
+  if (!tk) return;
+  if (!state.playing || !snowman.active) { endTalk(); return; }
+  // 서로 마주 봄
+  const want = Math.atan2(SNOWMAN_POS.x - player.position.x, SNOWMAN_POS.z - player.position.z);
+  state.yaw = angleLerp(state.yaw, want, Math.min(1, TURN_SPEED * dt));
+  player.rotation.y = state.yaw;
+  snowman.faceTo(player.position);
+  // 점을 하나씩 (처음엔 카메라가 다가가는 동안 잠깐 뜸 들이기)
+  tk.t += dt;
+  const line = TALK_LINES[tk.line];
+  const total = talkDots(line);
+  const n = Math.max(0, Math.min(total, Math.floor((tk.t - (tk.line === 0 ? 0.5 : 0.15)) / TALK_DOT_T) + 1));
+  if (n !== tk.shown) {
+    tk.shown = n;
+    talkText.textContent = talkRender(line, n);
+    talkEl.classList.toggle('done', n >= total);
+  }
+}
+
 function groundPointAt(x, y) {
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
@@ -1078,6 +1182,8 @@ function groundPointAt(x, y) {
 function moveTo(x, y) {
   // 눈무더기를 눌렀으면: 그 앞까지 걸어가서 도착하면 바로 눈덩이 집기
   ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  state.talkPick = false;
+  if (snowman.pick(ndc, camera)) { goTalk(); return; } // 눈사람을 눌렀으면: 앞까지 걸어가서 말 걸기
   const pile = snowPiles.pick(ndc, camera);
   if (pile) {
     const away = tmpPile.set(player.position.x - pile.pos.x, 0, player.position.z - pile.pos.z);
@@ -1280,7 +1386,7 @@ function joyMove(e) {
   if (m < dz) { state.joy = null; return; }
   const k = (m - dz) / (1 - dz) / (d || 1);
   state.joy = { x: dx * k, y: -dy * k }; // 위로 끌면 앞으로
-  state.target = null; state.pilePick = null; // 클릭 목적지는 취소
+  state.target = null; state.pilePick = null; state.talkPick = false; // 클릭 목적지는 취소
 }
 function endJoy() {
   joyDrag = null;
@@ -1363,6 +1469,12 @@ const KEYMAP = {
 let spaceDown = false;
 window.addEventListener('keydown', (e) => {
   if (e.target?.closest?.('input, textarea')) return; // 닉네임·채팅 입력 중
+  if (state.talk) { // 대화 중: 스페이스·엔터로 다음 / 닫기, Esc는 바로 닫기. 방향키는 무시
+    if (e.code === 'Escape') { e.preventDefault(); endTalk(); }
+    else if ((e.code === 'Space' || e.key === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && !e.isComposing) { e.preventDefault(); advanceTalk(); }
+    else if (KEYMAP[e.code]) e.preventDefault();
+    return;
+  }
   if ((e.key === 'Enter' || e.code === 'NumpadEnter') && state.playing && !e.isComposing) {
     e.preventDefault();
     chat.focus(); // Enter = 채팅 입력
@@ -1385,6 +1497,7 @@ window.addEventListener('keydown', (e) => {
   state.keys.add(k);
   state.target = null; // 키보드를 쓰면 클릭 목적지는 취소
   state.pilePick = null;
+  state.talkPick = false;
 });
 window.addEventListener('keyup', (e) => {
   if (e.code === 'Space') {
@@ -1494,7 +1607,7 @@ const dirInput = () => state.keys.size > 0 || !!state.joy;
 function updatePlayer(dt) {
   const move = new THREE.Vector3();
 
-  if (state.playing && !state.gathering && !state.down && performance.now() > state.risingUntil) { // 모으는 동안엔 멈춤 (방향키를 누르면 모으기가 잠시 멈춤)
+  if (state.playing && !state.talk && !state.gathering && !state.down && performance.now() > state.risingUntil) { // 모으는 동안엔 멈춤 (방향키를 누르면 모으기가 잠시 멈춤)
     // 조이스틱: 화면 기준 방향, 끈 만큼 빠르게 (0~1)
     if (state.joy) {
       forward.set(-Math.sin(state.camYaw), 0, -Math.cos(state.camYaw));
@@ -1513,6 +1626,7 @@ function updatePlayer(dt) {
       if (dist < 0.08) {
         state.target = null;
         if (state.pilePick) arriveAtPile();
+        else if (state.talkPick) startTalk();
       } else {
         move.copy(tmp).divideScalar(dist);
         if (dist < moveSpeed() * dt) move.multiplyScalar(dist / (moveSpeed() * dt));
@@ -1616,7 +1730,7 @@ function knockDown(dir) {
   endAction(true);
   if (press?.kind === 'poke') { cancelPoke(); press = null; }
   if (spaceDown) { if (state.pokeHold) cancelPoke(); spaceDown = false; }
-  state.target = null;
+  state.target = null; state.talkPick = false;
   state.down = { dir, until: performance.now() + MIN_DOWN_TIME }; // 최소 0.5초는 강제로 누워 있음
   state.dropT = 1;
 }
@@ -1637,17 +1751,33 @@ function updateCamera(dt, time) {
   const W = window.innerWidth, H = window.innerHeight;
   const panel = document.querySelector('.select-panel');
   const selecting = !state.playing && panel && !$('select').classList.contains('hidden');
-  const top = selecting ? Math.max(H * 0.22, panel.getBoundingClientRect().top - 8) : H;
+  const top = selecting ? Math.max(H * 0.22, panel.getBoundingClientRect().top - 8)
+    : state.talk ? Math.max(H * 0.5, talkEl.getBoundingClientRect().top - 8) : H; // 대화 중: 대사창 위 빈 화면 가운데에 둘이 오게
   viewShift += ((H - top) / 2 - viewShift) * (1 - Math.exp(-dt * 6));
   if (viewShift > 0.5) camera.setViewOffset(W, H, 0, viewShift, W, H);
   else if (camera.view && camera.view.enabled) camera.clearViewOffset();
 
-  if (state.playing) {
+  if (state.playing && state.talk) {
+    // 투샷: 눈새와 눈사람을 잇는 선의 옆에서 둘을 함께 담음. 말하는 눈사람 얼굴이 보이게 눈새 뒤쪽으로 조금 돌림
+    rotArrows.visible = false;
+    const sx = SNOWMAN_POS.x, sz = SNOWMAN_POS.z;
+    const dx = sx - player.position.x, dz = sz - player.position.z, len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len;                    // 눈새 → 눈사람
+    const side = state.talk.side;                           // 대화 시작할 때 카메라가 있던 쪽 (휙 돌지 않게)
+    const a = TALK_CAM_TURN;
+    const px = (uz * side) * Math.cos(a) - ux * Math.sin(a), pz = (-ux * side) * Math.cos(a) - uz * Math.sin(a);
+    const dist = Math.max(TALK_CAM_DIST, len * 2.4);
+    tmp.set((player.position.x + sx) / 2, 0, (player.position.z + sz) / 2);
+    camPos.set(tmp.x + px * dist, TALK_CAM_H, tmp.z + pz * dist);
+    const k = 1 - Math.exp(-dt * 3);
+    camera.position.lerp(camPos, k);
+    lookAt.lerp(tmp.setY(TALK_LOOK_H), k);
+  } else if (state.playing) {
     rotArrows.visible = false;
     camTarget.copy(player.position);
     camPos.set(0, Math.sin(state.camPitch), Math.cos(state.camPitch))
       .multiplyScalar(state.camDist).applyQuaternion(yawQ).add(camTarget);
-    const k = 1 - Math.exp(-dt * 10);
+    const k = 1 - Math.exp(-dt * (performance.now() < camEaseUntil ? 3 : 10)); // 대화가 끝난 직후엔 천천히 원래 시점으로
     camera.position.lerp(camPos, k);
     lookAt.lerp(tmp.copy(camTarget).setY(0.6), k);
   } else {
@@ -1734,6 +1864,7 @@ function loop() {
   footprints.update(dt);
   snowPiles.update(dt, player.visible ? [player.position] : []);
   campfire.update(dt);
+  updateTalk(dt);
   snowman.update(dt);
   imprints.update(dt);
   updateMyLabel();
@@ -1838,7 +1969,7 @@ const chat = new Chat({
 function myTagName() { const t = myLabel.firstChild; return t && t.nodeType === 3 ? t.nodeValue : ''; }
 const labelPos = new THREE.Vector3();
 function updateMyLabel() {
-  if (!state.playing || !player.visible || !myTagName()) { myLabel.style.display = 'none'; return; }
+  if (!state.playing || !player.visible || !myTagName() || state.talk) { myLabel.style.display = 'none'; return; } // 대화(투샷) 중엔 숨김: 카메라가 가까워 이름표가 머리에서 떠 보임
   // 내 이름표는 눈 모으기·던지기 게이지(머리 위 +0.45)보다 위에: 게이지 위치에서 게이지 반 높이 + 여백만큼 더 올림
   labelPos.copy(player.position).setY(myTop() + 0.45 - (myTop() - 0.55) * (state.fall || 0)).project(camera);
   const visible = labelPos.z < 1 && Math.abs(labelPos.x) < 1.1 && Math.abs(labelPos.y) < 1.1;

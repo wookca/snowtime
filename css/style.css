@@ -596,3 +596,20 @@ html, body {
 button, input, .select-panel, .hud, .chat, .guide, .channel-box, .log-panel { touch-action: manipulation; }
 /* 이미 확대돼 버렸을 때는 두 손가락으로 다시 줄일 수 있게 (index.html 의 확대 감지) */
 html.zoomed, html.zoomed body, html.zoomed body * { touch-action: pinch-zoom !important; }
+
+/* 눈사람과 대화: 화면 아래 대사창 + 가까이 가면 머리 위 '말 걸기' 말풍선 */
+.talk-hint { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 9; }
+.talk-hint .bubble { pointer-events: auto; cursor: pointer; border: 0; font-family: "Galmuri11", "Galmuri14", sans-serif; font-size: var(--f-small); white-space: nowrap; }
+.talk {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px)); z-index: 22; cursor: pointer;
+}
+.talk-box { position: relative; background: var(--paper); box-shadow: var(--px-window); padding: 22px 22px 18px; min-height: 92px; }
+.talk .talk-box .talk-name { position: absolute; left: 16px; top: 0; transform: translateY(-60%); margin: 0; }
+.talk .talk-box .talk-text { margin: 4px 0 0; font-family: "Galmuri11", "Galmuri14", sans-serif; font-size: 34px; line-height: 1.2; color: var(--ink); letter-spacing: 6px; min-height: 40px; } /* 말줄임표 점이 작은 글꼴이라 크게 */
+.talk-next { position: absolute; right: 16px; bottom: 12px; width: 12px; height: 8px; background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 83% 34%, 83% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 17% 67%, 17% 34%, 0 34%); opacity: 0; }
+.talk.done .talk-next { animation: talk-next 0.9s steps(2) infinite; }
+@keyframes talk-next { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 1; transform: translateY(3px); } }
+body.talking #chat, body.talking #joy, body.talking #ring, body.talking #power, body.talking #guide { visibility: hidden !important; }
+@media (max-width: 520px) { .talk .talk-box .talk-text { font-size: 28px; } .talk-box { padding: 20px 16px 16px; min-height: 80px; } }

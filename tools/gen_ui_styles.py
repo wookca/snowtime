@@ -372,6 +372,8 @@ css = f'''/* 게임 UI 테두리 — tools/gen_ui_styles.py 가 만든 파일 (�
 /* 조작 방법 · 채널 창 */
 {b} .guide {{ {FR["panel"]} padding: 8px 10px 4px; }}
 {b} .channel-box {{ {FR["panel"]} }}
+{b} .talk-box {{ {FR["panel"]} padding: calc(var(--fu) * 4) calc(var(--fu) * 4) calc(var(--fu) * 3); }} /* 눈사람 대사창 */
+{b} .talk .talk-box .talk-name {{ top: calc(var(--fu) * -6); left: calc(var(--fu) * 2); }} /* 이름표를 픽셀 테두리 윗선에 걸치게 */
 {b} .ch-item {{ {FR["item"]} margin: 4px 0; }}
 {b} .ch-item:hover {{ {FR["flatS"]} }}
 {b} .ch-item.me {{ {FR["meItem"]} }}

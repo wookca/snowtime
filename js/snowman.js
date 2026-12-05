@@ -37,6 +37,8 @@ export class Snowman {
     this.group = new THREE.Group();
     this.group.visible = false;
     this.wob = 0; this.t = 0;
+    this.faceYaw = 0; this.faceTarget = 0; // 대화할 때 말 건 눈새 쪽으로 몸을 돌림
+    this._ray = new THREE.Raycaster();
     const body = new THREE.Group();
     this.body = body;
     // 눈덩이 3개 (아래부터)
@@ -66,8 +68,22 @@ export class Snowman {
   setVisible(v) { this.group.visible = v; }
   get active() { return this.group.visible; }
 
+  // 이 자리(p)를 바라보게 (천천히 돌아섬)
+  faceTo(p) { this.faceTarget = Math.atan2(p.x - SNOWMAN_POS.x, p.z - SNOWMAN_POS.z); }
+
+  // 화면 클릭 위치(ndc)가 눈사람 몸 위인지
+  pick(ndc, camera) {
+    if (!this.group.visible) return false;
+    this._ray.setFromCamera(ndc, camera);
+    return this._ray.intersectObject(this.body, true).length > 0;
+  }
+
   // 맞으면 살짝 흔들흔들
   update(dt) {
+    let d = this.faceTarget - this.faceYaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.faceYaw += d * Math.min(1, dt * 4);
+    this.group.rotation.y = this.faceYaw;
     if (this.wob <= 0.001) { this.body.rotation.set(0, 0, 0); return; }
     this.t += dt;
     this.wob *= Math.exp(-dt * 3.5);
