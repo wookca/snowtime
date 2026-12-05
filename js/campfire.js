@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableOutline, SOFT_PART, FLAME_PART } from './outline.js';
+import { enableOutline, SOFT_PART, FLAME_PART, BURIED_PART } from './outline.js';
 
 // ─────────────────────────────────────────────
 // 모닥불: 모든 맵 한가운데 (0, 0)
@@ -79,29 +79,28 @@ export class Campfire {
     scene.add(this.group);
     this.time = 0;
 
-    // 돌 테두리: 각진 돌을 하나씩 울퉁불퉁하게 찌그러뜨리고 색도 조금씩 다르게
-    //  (불 옆이라 눈은 다 녹아서 눈덮개 없음 — 흰 덩어리를 얹으면 초밥처럼 보였음)
-    const stoneMats = [0x7c838e, 0x8d939c, 0x6c727d].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }));
+    // 돌 테두리
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8e98a4, roughness: 1, flatShading: true });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
     const STONES = 11;
     for (let i = 0; i < STONES; i++) {
       const a = (i / STONES) * Math.PI * 2 + rand() * 0.2;
       const s = 0.15 + rand() * 0.06;
-      const geo = new THREE.DodecahedronGeometry(1, 0);
-      const pos = geo.attributes.position, jit = new Map();
-      for (let v = 0; v < pos.count; v++) { // 같은 꼭짓점은 같은 만큼 밀어서 틈이 안 생기게
-        const key = `${pos.getX(v).toFixed(3)},${pos.getY(v).toFixed(3)},${pos.getZ(v).toFixed(3)}`;
-        if (!jit.has(key)) jit.set(key, 0.78 + rand() * 0.4);
-        const k = jit.get(key);
-        pos.setXYZ(v, pos.getX(v) * k, pos.getY(v) * k, pos.getZ(v) * k);
-      }
-      geo.computeVertexNormals();
-      const stone = new THREE.Mesh(geo, stoneMats[i % 3]);
-      stone.scale.set(s * (1.1 + rand() * 0.35), s * (0.6 + rand() * 0.2), s * (0.9 + rand() * 0.2));
-      stone.position.set(Math.cos(a) * STONE_R, s * 0.25, Math.sin(a) * STONE_R);
-      stone.rotation.set(rand() * 0.5, -a + rand() * 2, rand() * 0.4);
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), stoneMat);
+      stone.scale.set(s * 1.25, s * 0.8, s);
+      stone.position.set(Math.cos(a) * STONE_R, s * 0.35, Math.sin(a) * STONE_R);
+      stone.rotation.set(rand() * 0.6, -a + rand(), rand() * 0.4);
       stone.castShadow = true;
-      enableOutline(stone, SOFT_PART); // 환경물: 검은 선 대신 눈더미처럼 연한 회색 선
+      enableOutline(stone, BURIED_PART); // 환경물 연한 선 + 땅에 박힌 아랫부분은 선 없음 (outline.js)
       this.group.add(stone);
+      if (i % 3 === 0) { // 몇 개는 위에 눈이 살짝 쌓임
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), capMat);
+        cap.scale.set(s * 0.95, s * 0.32, s * 0.8);
+        cap.position.set(stone.position.x, s * 0.35 + s * 0.55, stone.position.z);
+        cap.rotation.y = -a;
+        enableOutline(cap, SOFT_PART);
+        this.group.add(cap);
+      }
     }
 
     // 장작: 가운데로 기대어 세운 원뿔 모양(티피) 5개 + 바닥에 놓인 2개

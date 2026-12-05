@@ -18,6 +18,8 @@ export const OUTLINE_LAYER = 1;
 const DEPTH_RANGE = 80; // 깊이 저장 범위(월드 단위)
 export const FADE_NEAR = 35, FADE_FAR = 110; // 110: 먼 숲까지 희미하게 보이게 (예전 90) // 안개와 같은 거리(js/main.js): 멀리 있는 선도 안개처럼 옅어짐
 export const SOFT_PART = 202; // 이 부위 번호는 얇은 회색 선 (눈무더기 등 눈새가 아닌 환경물)
+export const BURIED_PART = 210; // 땅에 박힌 환경물(모닥불 돌): 연한 선, 단 땅에 닿는 아랫부분 바깥에는 선을 안 그림
+const GROUND_BAND = 0.04;      // 이 높이 아래는 '땅에 닿은 부분'
 export const FLAME_PART = 250; // 불 큐브: 자기 선은 없고 뒤의 선을 가리기만 함 (앞에 선 눈새 선은 불 위에도 보임)
 
 // 맵 밖 나무처럼 여러 개를 한 번에 그리는 물체(InstancedMesh)가
@@ -76,7 +78,8 @@ const idMaterial = new THREE.ShaderMaterial({
       float d = clamp(vDepth / ${DEPTH_RANGE.toFixed(1)}, 0.0, 0.9999);
       float hi = floor(d * 255.0) / 255.0;
       float lo = fract(d * 255.0);
-      gl_FragColor = vec4(vPart / 255.0, hi, lo, 1.0);
+      bool touch = abs(vPart - ${BURIED_PART}.0) < 0.5 && vWorld.y < ${GROUND_BAND.toFixed(3)};
+      gl_FragColor = vec4(vPart / 255.0, hi, lo, touch ? 0.75 : 1.0); // 알파 0.75 = 땅에 닿은 부분 표시
     }`,
   toneMapped: false,
 });
@@ -104,7 +107,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
     float depthOf(vec4 c) { return (c.g + c.b / 255.0) * ${DEPTH_RANGE.toFixed(1)}; }
     // 부드러운 선 대상(눈무더기 등, 부위 번호 ${SOFT_PART}): 선을 절반 두께, 쿨톤 회색으로
     // 202~209 모두 부드러운 선 (눈사람처럼 한 물체 안에 부위가 여럿이면 202, 203, 204 ... 로 나눠서 부위 경계에도 연한 선)
-    bool soft(vec4 c) { float id = c.r * 255.0; return c.a > 0.5 && id > ${SOFT_PART}.0 - 0.5 && id < ${SOFT_PART}.0 + 7.5; }
+    bool soft(vec4 c) { float id = c.r * 255.0; return c.a > 0.5 && ((id > ${SOFT_PART}.0 - 0.5 && id < ${SOFT_PART}.0 + 7.5) || abs(id - ${BURIED_PART}.0) < 0.5); }
     // 픽셀 외곽선: 낮은 해상도 화면에서 딱 1픽셀, 반투명 없이 또렷하게
     //  - 바깥 테두리: 물체 바로 바깥 픽셀에 (도트 그림의 바깥선처럼)
     //  - 부위 경계·겹친 곳: 두 픽셀 중 더 먼 쪽에 (선이 두 줄로 겹치지 않게)
@@ -117,6 +120,7 @@ const edgeMaterial = new THREE.ShaderMaterial({
         vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
         vec4 n = texture2D(tId, vUv + o * texel);
         if (n.a < 0.5 || abs(n.r * 255.0 - ${FLAME_PART}.0) < 0.5) continue; // 빈 곳이나 불 큐브 쪽으로는 선 없음
+        if (!a && n.a < 0.9) continue; // 땅에 박힌 부분 바로 바깥(땅 쪽)에는 선 없음 → 선이 땅을 뚫고 보이지 않음
         float dn = depthOf(n);
         bool line = false;
         if (!a) line = true;
