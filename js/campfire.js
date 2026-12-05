@@ -14,7 +14,7 @@ const DIRT_R = 2.45;              // 눈이 녹아 땅이 드러난 곳 반지�
 const SLUSH_W = 1.2;              // 그 바깥 녹다 만 회색 눈 띠 폭 (2026-11-20 3배로 넓힘)
 export const MELT_R = DIRT_R + SLUSH_W; // 이 안(땅 + 녹다 만 눈)에서는 손에 든 눈덩이가 녹고, 눈을 모을 수 없음
 const BALL_BLOCK_R = 0.95 * SIZE, BALL_BLOCK_H = 1.3 * SIZE; // 눈덩이가 부서지는 불 크기
-const FIRE_CUBES = 60;            // 불 큐브 개수 (한 번에 그림)
+const FIRE_CUBES = 52;            // 불 조각(8각형 구슬) 개수 (한 번에 그림)
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -143,7 +143,9 @@ export class Campfire {
     //  색은 올라갈수록 노랑 → 주황 → 빨강 → 검붉은색으로 딱딱 끊어서 바뀜. 빛을 받지 않아 늘 밝음
     //  한 번에 그리기(InstancedMesh). 외곽선은 없지만, 앞에 선 눈새 선은 불 위에도 그대로 보이게
     //  선은 불 없이 먼저 구하고 불이 더 앞인 곳만 선을 덮음 (outline.js FIRE_LAYER)
-    const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+    // 모양: 8각형 구슬 — 가로 8칸·세로 4칸 로우폴리 구라서 옆에서도 위에서도 테두리가 8각형 (삼각형 48개)
+    //  작은 화면 픽셀에선 8각형이 가로·세로·대각선 변만 있어 각진 동그라미로 또렷함. 부피가 큐브(한 변 1)와 비슷하게 반지름 0.62
+    const cubeGeo = new THREE.SphereGeometry(0.62, 8, 4);
     cubeGeo.setAttribute('partId', new THREE.BufferAttribute(new Float32Array(cubeGeo.attributes.position.count).fill(FLAME_PART), 1));
     this.fireMesh = new THREE.InstancedMesh(cubeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), FIRE_CUBES);
     this.fireMesh.frustumCulled = false;
@@ -195,13 +197,13 @@ export class Campfire {
   resetCube(c, first) {
     const r = c.rand;
     const big = r() < 0.35;                         // 일부는 크게 → 아래쪽이 넓은 불 모양
-    c.life = big ? 0.8 + r() * 0.4 : 1.0 + r() * 0.9;
+    c.life = big ? 0.75 + r() * 0.35 : 0.95 + r() * 0.75;
     c.t = first ? r() * c.life : 0;
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (big ? 0.22 : 0.34);
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (big ? 0.2 : 0.3);
     c.x = Math.cos(a) * d; c.z = Math.sin(a) * d;
-    c.vy = big ? 0.7 + r() * 0.35 : 1.0 + r() * 0.8;  // 위로 떠오르는 빠르기
+    c.vy = big ? 0.6 + r() * 0.3 : 0.9 + r() * 0.6;  // 위로 떠오르는 빠르기
     c.vx = (r() - 0.5) * 0.18; c.vz = (r() - 0.5) * 0.18;
-    c.size = big ? 0.46 + r() * 0.12 : 0.24 + r() * 0.1; // 처음부터 큼직하게 → 귀여운 느낌
+    c.size = big ? 0.38 + r() * 0.1 : 0.2 + r() * 0.08; // 처음부터 큼직하게 → 귀여운 느낌
     c.ph = r() * 10; c.spin = (r() - 0.5) * 5;
     c.rx = r() * 3; c.ry = r() * 3;
   }
