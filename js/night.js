@@ -12,14 +12,14 @@ const D = THREE.MathUtils.degToRad;
 export const NIGHT = {
   sky: 0x0f3a72,          // 하늘 위쪽 = 안개 색
   moonLight: 0xfff0c8,    // 달빛: 은은한 노란기 도는 흰색
-  moonLightCast: 0x93c8ff, // 바닥·나무·눈새에 비치는 달빛: 푸른 흰색. 2026-12-05 레퍼런스처럼 붉은기 빼고 청록 쪽으로
+  moonLightCast: 0xc6dcff, // 바닥·나무·눈새에 비치는 달빛: 연한 푸른 흰색 (캐릭터 색이 덜 물들게 2026-12-05 푸른 기운을 덜어냄)
   moonAz: Math.PI,        // 달 방위 (세상 기준, atan2(x, z)). π = -z 쪽. 입장하면 이쪽을 보며 시작 (main.js pickSpawn)
   moonEl: D(6.6),         // 달 높이 (수평선 위 각도)
   // 조명을 안 받는 색(발자국·선)은 밤 바닥 밝기에 맞춰 직접 어둡게.
-  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#73acf8, 붉은기 뺀 청록빛 밤, 스크린샷에서 측정)에 그대로 곱함
-  footprint: 0x457ddc,    // 발자국·넘어진 자국 (낮 #8fb0de)
-  pileLine: 0x4a76b8,     // 눈무더기 외곽선: 화면에 보이는 색 그대로 (외곽선 패스는 색 변환 없이 바로 그림, outline.js)
-  edgeLine: 0x6197e1,     // 맵 경계선 (낮 #c9d6e3)
+  // 낮에 흰 바닥(≈#eef3fa) 대비 쓰던 비율을 밤 바닥(≈#9ebdf0, 덜 푸른 달빛으로 바꾼 뒤, 스크린샷에서 측정)에 그대로 곱함
+  footprint: 0x5f89d5,    // 발자국·넘어진 자국 (낮 #8fb0de)
+  pileLine: 0x6681b2,     // 눈무더기 외곽선: 화면에 보이는 색 그대로 (외곽선 패스는 색 변환 없이 바로 그림, outline.js)
+  edgeLine: 0x85a6da,     // 맵 경계선 (낮 #c9d6e3)
 };
 
 const R = 160;              // 하늘 구 반지름 (카메라 far 200 안)

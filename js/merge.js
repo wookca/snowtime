@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { charLight } from './pixelstyle.js';
 import { OUTLINE_LAYER } from './outline.js';
 
 // ─────────────────────────────────────────────
@@ -66,7 +65,7 @@ export function mergeModel(model) {
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
 
-  const material = charLight(birdMat ? birdMat.clone() : new THREE.MeshToonMaterial({ color: 0xffffff })); // 복사하면 색 보정이 빠지므로 다시 붙임
+  const material = birdMat ? birdMat.clone() : new THREE.MeshToonMaterial({ color: 0xffffff });
   material.vertexColors = true;
   material.side = THREE.FrontSide;
 

@@ -22,7 +22,7 @@ import { birdify } from './birdspeak.js';
 import { GAME_TITLE, CHAR_NAME, PIXEL_HEIGHT, BGM_ENABLED } from './config.js';
 import { iconSVG, circleSVG, mountIcons, placeTag, uiDot } from './pixelui.js';
 import { getSettings, onSettings } from './settings.js';
-import { toonMaterial, charLight } from './pixelstyle.js';
+import { toonMaterial } from './pixelstyle.js';
 import { mergeModel } from './merge.js';
 import { NIGHT, createNightSky, fadeOuter } from './night.js';
 import { addSnowSurface, updateSnowSurface } from './sparkle.js';
@@ -87,11 +87,11 @@ const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerH
 
 // 눈새 그늘진 쪽: 그늘을 더 어둡게 하지 않고, 그늘 색의 파랑(B)만 올림.
 // 그늘엔 이 하늘 조명만 닿음 → 빨강·초록은 예전 그대로(세기를 맞춰서), 파랑만 더 (바닥 그림자 파랑의 절반 남짓)
-const SKY_TINT = new THREE.Color(0.08, 0.36, 1.0); // 밤: 위에서 오는 푸른 밤빛 (화이트밸런스를 푸르게)
+const SKY_TINT = new THREE.Color(0.36, 0.56, 1.0); // 밤: 위에서 오는 푸른 밤빛. 캐릭터 색이 덜 물들게 푸른 기운을 덜어냄 (2026-12-05)
 // 아래(땅)에서 올라오는 빛: 달빛을 받은 눈밭이 되비추는 밝은 하늘색 → 눈덩이 아랫면·그늘이 무거운 검정이 되지 않게
-const SNOW_BOUNCE = 0x60aaff;
-scene.add(new THREE.HemisphereLight(SKY_TINT, SNOW_BOUNCE, 2.35));
-const sun = new THREE.DirectionalLight(NIGHT.moonLightCast, 2.15); // 이름은 sun 이지만 달빛. 비치는 빛은 푸른 흰색 (달 자체 색은 흰노랑 그대로)
+const SNOW_BOUNCE = 0xa2c6ff;
+scene.add(new THREE.HemisphereLight(SKY_TINT, SNOW_BOUNCE, 1.6));
+const sun = new THREE.DirectionalLight(NIGHT.moonLightCast, 1.55); // 이름은 sun 이지만 달빛. 비치는 빛은 푸른 흰색 (달 자체 색은 흰노랑 그대로)
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -8; sun.shadow.camera.right = 8;
@@ -478,7 +478,7 @@ function loadBaseCharacter(ch) {
         nextPart += labelParts(o, nextPart);
         const old = o.material;
         // 픽셀 텍스처: 확대해도 픽셀이 또렷하게 (glb 샘플러가 NEAREST)
-        o.material = charLight(toonMaterial(old, { color: new THREE.Color(0xffffff) })); // 밝음·중간·그늘 3단계 빛 (js/pixelstyle.js)
+        o.material = toonMaterial(old, { color: new THREE.Color(0xffffff) }); // 밝음·중간·그늘 3단계 빛 (js/pixelstyle.js)
       });
       root.add(mount);
 
